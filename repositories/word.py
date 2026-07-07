@@ -1,0 +1,21 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from models.word import Word as WordModel
+from schemas.word import WordCreate
+
+
+class WordRepository:
+    def __init__(self, session: Session):
+        self._session = session
+
+    def create(self, data: WordCreate) -> WordModel:
+        word = WordModel(**data.model_dump())
+        self._session.add(word)
+        self._session.commit()
+        self._session.refresh(word)
+        return word
+
+    def get_by_text(self, text: str) -> WordModel | None:
+        word = self._session.execute(select(WordModel).where(WordModel.text == text))
+        return word.scalars().first()
