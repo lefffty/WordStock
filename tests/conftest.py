@@ -141,3 +141,16 @@ def test_vocabulary_with_entries(session):
     session.flush()
 
     yield vocabulary
+
+
+@pytest.fixture
+def test_words(session):
+    words = [
+        Word(text="blabla"),
+        Word(text="bla"),
+    ]
+
+    session.add_all(words)
+    session.flush()
+
+    yield words
