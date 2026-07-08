@@ -75,3 +75,49 @@ def test_get_list_of_words(word_repo):
     assert len(words_list) == 2
     assert words_list[0]["text"] == "New word1"
     assert words_list[1]["text"] == "New word2"
+
+
+def test_get_by_id_returns_word(word_repo):
+    """
+    Тест проверяет получение слова по его идентификатору через репозиторий слов.
+
+    Предусловия:
+        - В базе данных создано слово с текстом "New word" и word_id = 1.
+
+    Действие:
+        - Вызывается метод get_by_id() репозитория слов с id=1.
+
+    Ожидаемый результат:
+        - Возвращается объект слова с полями:
+            - word_id = 1,
+            - text = "New word".
+        - Объект не равен None.
+    """
+    word = WordCreate(text="New word")
+    word_repo.create(word)
+    expected_data = {"word_id": 1, "text": "New word"}
+
+    actual_word = word_repo.get_by_id(1)
+
+    assert actual_word is not None
+    assert actual_word.word_id == expected_data["word_id"]
+    assert actual_word.text == expected_data["text"]
+
+
+def test_get_by_id_returns_none(word_repo):
+    """
+    Тест проверяет, что метод get_by_id() возвращает None
+    при запросе несуществующего слова.
+
+    Предусловия:
+        - В базе данных нет слова с id=1.
+
+    Действие:
+        - Вызывается метод get_by_id() репозитория слов с id=1.
+
+    Ожидаемый результат:
+        - Метод возвращает None.
+    """
+    word = word_repo.get_by_id(1)
+
+    assert word is None

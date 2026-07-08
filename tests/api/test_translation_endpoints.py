@@ -1,10 +1,7 @@
 from fastapi import status
 
 from core.settings import settings
-from tests.conftest import (
-    client,
-    test_translations
-)
+from tests.conftest import client, test_translations
 
 
 def test_translation_create():

@@ -15,6 +15,14 @@ class TranslationRepository:
         )
         return translation.scalars().first()
 
+    def get_by_id(self, translation_id: int) -> TranslationModel | None:
+        translation = self._session.execute(
+            select(TranslationModel).where(
+                TranslationModel.translation_id == translation_id
+            )
+        )
+        return translation.scalars().first()
+
     def create(self, data: TranslationCreate):
         translation = TranslationModel(**data.model_dump())
         self._session.add(translation)

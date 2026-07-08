@@ -75,3 +75,48 @@ def test_get_list_of_translations(translation_repo):
     assert len(translations_list) == 2
     assert translations_list[0].text == "New translation1"
     assert translations_list[1].text == "New translation2"
+
+
+def test_get_by_id_returns_translation(word_repo):
+    """
+    Тест проверяет получение перевода по его идентификатору через репозиторий слов.
+
+    Предусловия:
+        - В базе данных создан перевод с текстом "New translation" (используется репозиторий слов).
+
+    Действие:
+        - Вызывается метод get_by_id() репозитория слов с id=1.
+
+    Ожидаемый результат:
+        - Возвращается объект перевода с полями:
+            - word_id = 1,
+            - text = "New translation".
+        - Объект не равен None.
+    """
+    translation = TranslationCreate(text="New translation")
+    word_repo.create(translation)
+    expected_data = {"translation_id": 1, "text": "New translation"}
+
+    actual_translation = word_repo.get_by_id(1)
+
+    assert actual_translation.word_id == expected_data["translation_id"]
+    assert actual_translation.text == expected_data["text"]
+
+
+def test_get_by_id_returns_none(word_repo):
+    """
+    Тест проверяет, что метод get_by_id() возвращает None
+    при запросе несуществующего перевода.
+
+    Предусловия:
+        - В базе данных нет перевода с id=1.
+
+    Действие:
+        - Вызывается метод get_by_id() репозитория слов с id=1.
+
+    Ожидаемый результат:
+        - Метод возвращает None.
+    """
+    translation = word_repo.get_by_id(1)
+
+    assert translation is None

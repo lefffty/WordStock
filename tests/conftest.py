@@ -84,8 +84,13 @@ def translation_repo(session):
 
 
 @pytest.fixture(scope="function")
-def entries_repo(session):
-    return VocabularyEntriesRepository(session)
+def entries_repo(session, word_repo, translation_repo, vocabulary_repo):
+    return VocabularyEntriesRepository(
+        session,
+        word_repo,
+        translation_repo,
+        vocabulary_repo,
+    )
 
 
 @pytest.fixture(scope="function")

@@ -17,7 +17,9 @@ async def translation_create(data: TranslationCreate, session: DatabaseDependenc
     return translation
 
 
-@router.get("/list", status_code=status.HTTP_200_OK, response_model=List[TranslationListItem])
+@router.get(
+    "/list", status_code=status.HTTP_200_OK, response_model=List[TranslationListItem]
+)
 async def translation_list(session: DatabaseDependency):
     repo = TranslationRepository(session)
     translations = repo.list()

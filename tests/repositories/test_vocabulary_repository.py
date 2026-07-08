@@ -482,3 +482,54 @@ def test_rename_vocabulary_raises_value_error(vocabulary_repo):
     expected_error_msg = f"Словаря с id={vocabulary_id} не существует"
     with pytest.raises(ValueError, match=expected_error_msg):
         vocabulary_repo.rename(vocabulary_id, "new_name")
+
+
+def test_get_by_id_returns_vocabulary(session, vocabulary_repo):
+    """
+    Тест проверяет получение словаря по его идентификатору через репозиторий словарей.
+
+    Предусловия:
+        - В базе данных создан словарь с именем "vocab1" и vocabulary_id = 1.
+
+    Действие:
+        - Вызывается метод get_by_id() репозитория словарей с id=1.
+
+    Ожидаемый результат:
+        - Возвращается объект словаря с полями:
+            - vocabulary_id = 1,
+            - name = "vocab1".
+        - Объект не равен None.
+    """
+    vocabulary = Vocabulary(name="vocab1")
+    session.add(vocabulary)
+    session.commit()
+    expected_data = {
+        "vocabulary_id": 1,
+        "name": "vocab1",
+    }
+    vocabulary_id = 1
+
+    actual_vocabulary = vocabulary_repo.get_by_id(vocabulary_id)
+
+    assert actual_vocabulary is not None
+    assert actual_vocabulary.vocabulary_id == expected_data["vocabulary_id"]
+    assert actual_vocabulary.name == expected_data["name"]
+
+
+def test_get_by_id_returns_none(vocabulary_repo):
+    """
+    Тест проверяет, что метод get_by_id() возвращает None
+    при запросе несуществующего словаря.
+
+    Предусловия:
+        - В базе данных нет словаря с id=1.
+
+    Действие:
+        - Вызывается метод get_by_id() репозитория словарей с id=1.
+
+    Ожидаемый результат:
+        - Метод возвращает None.
+    """
+    actual_vocabulary = vocabulary_repo.get_by_id(1)
+
+    assert actual_vocabulary is None

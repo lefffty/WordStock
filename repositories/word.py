@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from typing import Sequence
 
+from models import Word
 from models.word import Word as WordModel
 from schemas.word import WordCreate
 
@@ -16,6 +17,12 @@ class WordRepository:
         self._session.add(word)
         self._session.commit()
         self._session.refresh(word)
+        return word
+
+    def get_by_id(self, word_id: int) -> type[Word] | None:
+        word = (
+            self._session.query(WordModel).filter(WordModel.word_id == word_id).first()
+        )
         return word
 
     def get_by_text(self, text: str) -> WordModel | None:

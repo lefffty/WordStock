@@ -14,6 +14,12 @@ class VocabularyRepository:
     def __init__(self, session: Session):
         self._session = session
 
+    def get_by_id(self, vocabulary_id: int) -> VocabularyModel | None:
+        stmt = select(
+            VocabularyModel.vocabulary_id,
+        ).where(VocabularyModel.vocabulary_id == vocabulary_id)
+        return self._session.execute(stmt).scalar()
+
     def get_vocabularies_names(self):
         result = self._session.execute(
             select(VocabularyModel).order_by(VocabularyModel.vocabulary_id)

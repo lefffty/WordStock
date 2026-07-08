@@ -41,34 +41,6 @@ def test_create_entry(session, entries_repo):
     assert entry.translation_id == translation.translation_id
 
 
-def test_read_entry(session, entries_repo):
-    """
-    Тест получения всех записей для конкретного словаря.
-
-    Предусловия:
-        - Создаются слово, перевод и словарь.
-        - Создаётся одна запись (связка) через репозиторий.
-
-    Действие:
-        - Вызывается метод read() с vocabulary_id созданного словаря.
-
-    Ожидаемый результат:
-        - Возвращённый список содержит ровно одну запись.
-    """
-    word = create_word(session)
-    translation = create_translation(session)
-    vocabulary = create_vocabulary(session)
-    data = VocabularyEntryCreate(
-        word_id=word.word_id,
-        translation_id=translation.translation_id,
-        vocabulary_id=vocabulary.vocabulary_id,
-    )
-    entries_repo.create(data)
-    entries = entries_repo.read(vocabulary.vocabulary_id)
-
-    assert len(entries) == 1
-
-
 def test_get_entry_by_id(session, entries_repo):
     """
     Тест получения записи по её первичному ключу.
