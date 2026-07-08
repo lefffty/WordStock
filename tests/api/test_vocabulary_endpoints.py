@@ -330,8 +330,7 @@ def test_vocabulary_rename_returns_bad_request_error_if_there_is_no_such_vocabul
 
 
 def test_vocabulary_rename_returns_bad_request_error_if_vocabulary_with_that_name_already_exists(
-    test_vocabulary_with_entries,
-    test_vocabulary_without_entries
+    test_vocabulary_with_entries, test_vocabulary_without_entries
 ):
     """
     Тест проверяет, что при попытке переименовать словарь на имя, которое уже занято,
@@ -439,9 +438,7 @@ def test_vocabulary_create_with_loo_long_name_returns_bad_request():
         - HTTP-статус 422 Unprocessable Entity.
         - Тело ответа содержит детали ошибки валидации Pydantic.
     """
-    data = {
-        "name": "a" * 101
-    }
+    data = {"name": "a" * 101}
     response = client.post("/vocabulary", json=data)
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     assert "detail" in response.json()
