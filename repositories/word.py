@@ -1,5 +1,7 @@
-from sqlalchemy import select
+from sqlalchemy import select, RowMapping
 from sqlalchemy.orm import Session
+
+from typing import Sequence
 
 from models.word import Word as WordModel
 from schemas.word import WordCreate
@@ -19,3 +21,13 @@ class WordRepository:
     def get_by_text(self, text: str) -> WordModel | None:
         word = self._session.execute(select(WordModel).where(WordModel.text == text))
         return word.scalars().first()
+
+    def list(self) -> Sequence[RowMapping]:
+        stmt = (
+            select(
+                WordModel.word_id,
+                WordModel.text,
+            )
+            .order_by(WordModel.word_id)
+        )
+        return self._session.execute(stmt).mappings().all()

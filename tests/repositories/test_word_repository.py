@@ -2,7 +2,7 @@ from tests.conftest import word_repo
 from schemas.word import WordCreate
 
 
-def test_create_vocabulary(word_repo):
+def test_create_word(word_repo):
     """
     Тест успешного создания нового слова.
 
@@ -46,3 +46,19 @@ def test_get_by_text(word_repo):
     assert found_word is not None
     assert found_word.word_id == created_word.word_id
     assert found_word.text == created_word.text
+
+
+def test_get_list_of_words(word_repo):
+    words = [
+        WordCreate(text="New word1"),
+        WordCreate(text="New word2"),
+    ]
+    for word in words:
+        word_repo.create(word)
+
+    words_list = word_repo.list()
+
+    assert len(words_list) == 2
+    print(words_list)
+    assert words_list[0]["text"] == "New word1"
+    assert words_list[1]["text"] == "New word2"
