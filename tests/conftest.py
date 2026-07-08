@@ -154,3 +154,16 @@ def test_words(session):
     session.flush()
 
     yield words
+
+
+@pytest.fixture
+def test_translations(session):
+    translations = [
+        Translation(text="бла"),
+        Translation(text="блабла"),
+    ]
+
+    session.add_all(translations)
+    session.flush()
+
+    yield translations

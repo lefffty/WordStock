@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from contextlib import asynccontextmanager
 
+from api.v1.endpoints import translations
 from api.v1.endpoints import vocabulary
 from api.v1.endpoints import words
 
@@ -18,3 +19,4 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan, title="WordStock App API")
 app.include_router(vocabulary.router)
 app.include_router(words.router)
+app.include_router(translations.router)
