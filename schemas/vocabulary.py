@@ -1,5 +1,40 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from typing import List
+from datetime import datetime
+
+from core.settings import settings
 
 
 class VocabularyCreate(BaseModel):
     name: str
+
+
+class VocabularyRename(BaseModel):
+    name: str = Field(
+        min_length=settings.VOCABULARY_NAME_MIN_LENGTH,
+        max_length=settings.VOCABULARY_NAME_MAX_LENGTH,
+    )
+
+
+class VocabularyInitial(BaseModel):
+    vocabulary_id: int
+    name: str
+    created_at: datetime
+
+
+class VocabularyList(BaseModel):
+    vocabulary_id: int
+    name: str
+    words_count: int = Field(ge=0)
+
+
+class EntryItem(BaseModel):
+    word: str
+    translation: str
+
+
+class VocabularyDetail(BaseModel):
+    vocabulary_id: int
+    name: str
+    created_at: datetime
+    entries: List[EntryItem] = Field(default_factory=list)

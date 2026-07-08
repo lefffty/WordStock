@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from contextlib import contextmanager
+from contextlib import asynccontextmanager
 
 from core.settings import settings
 from models.base import Base
@@ -15,8 +15,7 @@ def init_db():
     Base.metadata.create_all(bind=engine)
 
 
-@contextmanager
-def get_session():
+async def get_session():
     session = SessionLocal()
     try:
         yield session
