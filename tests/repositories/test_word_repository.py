@@ -49,6 +49,20 @@ def test_get_by_text(word_repo):
 
 
 def test_get_list_of_words(word_repo):
+    """
+    Тест проверяет получение списка всех слов через репозиторий.
+
+    Предусловия:
+        - В базе данных созданы два слова с текстами "New word1" и "New word2".
+
+    Действие:
+        - Вызывается метод list() репозитория слов.
+
+    Ожидаемый результат:
+        - Возвращается список из двух словарей (или объектов) с текстами слов.
+        - Длина списка равна 2.
+        - Первый элемент содержит текст "New word1", второй — "New word2".
+    """
     words = [
         WordCreate(text="New word1"),
         WordCreate(text="New word2"),
@@ -59,6 +73,5 @@ def test_get_list_of_words(word_repo):
     words_list = word_repo.list()
 
     assert len(words_list) == 2
-    print(words_list)
     assert words_list[0]["text"] == "New word1"
     assert words_list[1]["text"] == "New word2"

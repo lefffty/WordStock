@@ -21,3 +21,10 @@ class TranslationRepository:
         self._session.commit()
         self._session.refresh(translation)
         return translation
+
+    def list(self):
+        stmt = select(
+            TranslationModel.translation_id,
+            TranslationModel.text,
+        ).order_by(TranslationModel.translation_id)
+        return self._session.execute(stmt).mappings().all()

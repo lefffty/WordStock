@@ -23,11 +23,8 @@ class WordRepository:
         return word.scalars().first()
 
     def list(self) -> Sequence[RowMapping]:
-        stmt = (
-            select(
-                WordModel.word_id,
-                WordModel.text,
-            )
-            .order_by(WordModel.word_id)
-        )
+        stmt = select(
+            WordModel.word_id,
+            WordModel.text,
+        ).order_by(WordModel.word_id)
         return self._session.execute(stmt).mappings().all()

@@ -46,3 +46,32 @@ def test_get_by_text(translation_repo):
     assert found_translation is not None
     assert found_translation.translation_id == created_translation.translation_id
     assert found_translation.text == created_translation.text
+
+
+def test_get_list_of_translations(translation_repo):
+    """
+    Тест проверяет получение списка всех переводов через репозиторий.
+
+    Предусловия:
+        - В базе данных созданы два перевода с текстами "New translation1" и "New translation2".
+
+    Действие:
+        - Вызывается метод list() репозитория переводов.
+
+    Ожидаемый результат:
+        - Возвращается список из двух объектов (или словарей) с текстами переводов.
+        - Длина списка равна 2.
+        - Первый элемент содержит текст "New translation1", второй — "New translation2".
+    """
+    translations = [
+        TranslationCreate(text="New translation1"),
+        TranslationCreate(text="New translation2"),
+    ]
+    for translation in translations:
+        translation_repo.create(translation)
+
+    translations_list = translation_repo.list()
+
+    assert len(translations_list) == 2
+    assert translations_list[0].text == "New translation1"
+    assert translations_list[1].text == "New translation2"
