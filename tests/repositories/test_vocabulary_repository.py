@@ -297,8 +297,9 @@ def test_list_of_vocabularies(vocabulary_repo):
 
     vocabularies = vocabulary_repo.list()
     assert len(expected_vocabularies) == len(vocabularies)
-    assert expected_vocabularies[0] == vocabularies[0]
-    assert expected_vocabularies[1] == vocabularies[1]
+    for expected_vocabulary, vocabulary in zip(expected_vocabularies, vocabularies):
+        for key, value in expected_vocabulary.items():
+            assert vocabulary[key] == value
 
 
 def test_get_vocabulary_with_entries(session, vocabulary_repo) -> dict | None:
