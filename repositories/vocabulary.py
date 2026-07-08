@@ -25,6 +25,7 @@ class VocabularyRepository:
             select(
                 VocabularyModel.vocabulary_id,
                 VocabularyModel.name,
+                VocabularyModel.created_at,
                 func.count(VocabularyEntryModel.entry_id).label("words_count"),
             )
             .join(
@@ -103,10 +104,15 @@ class VocabularyRepository:
         self._session.delete(vocabulary)
         self._session.commit()
 
-    def rename(self, vocabulary_id: int, name: int):
+    def rename(self, vocabulary_id: int, name: str):
         vocabulary = self.get_by_id(vocabulary_id)
         if not vocabulary:
             raise ValueError(f"Словаря с id={vocabulary_id} не существует")
+        vocabularies_names = self.get_vocabularies_names()
+        if name == vocabulary.name:
+            return vocabulary
+        if name in vocabularies_names:
+            raise ValueError(f"Словарь с таким названием(<{name}>) уже существует")
         vocabulary.name = name
         self._session.commit()
         self._session.refresh(vocabulary)

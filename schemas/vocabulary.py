@@ -6,7 +6,10 @@ from core.settings import settings
 
 
 class VocabularyCreate(BaseModel):
-    name: str
+    name: str = Field(
+        min_length=settings.VOCABULARY_NAME_MIN_LENGTH,
+        max_length=settings.VOCABULARY_NAME_MAX_LENGTH,
+    )
 
 
 class VocabularyRename(BaseModel):
@@ -26,6 +29,7 @@ class VocabularyList(BaseModel):
     vocabulary_id: int
     name: str
     words_count: int = Field(ge=0)
+    created_at: datetime
 
 
 class EntryItem(BaseModel):
