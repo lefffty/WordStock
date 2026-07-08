@@ -119,7 +119,9 @@ def test_get_vocabularies_names(vocabulary_repo):
     assert expected_vocab_names[1] == vocab_names[1]
 
 
-def test_delete_vocabulary_without_entries_and_dictations_is_successful(vocabulary_repo):
+def test_delete_vocabulary_without_entries_and_dictations_is_successful(
+    vocabulary_repo,
+):
     """
     Тест успешного удаления словаря, у которого нет связанных записей и диктантов.
 
@@ -144,7 +146,9 @@ def test_delete_vocabulary_without_entries_and_dictations_is_successful(vocabula
     assert vocabulary is None
 
 
-def test_delete_vocabulary_with_entries_and_dictations_is_successful(session, vocabulary_repo):
+def test_delete_vocabulary_with_entries_and_dictations_is_successful(
+    session, vocabulary_repo
+):
     """
     Тест успешного каскадного удаления словаря вместе со всеми связанными записями и диктантами.
 
@@ -191,12 +195,7 @@ def test_delete_vocabulary_with_entries_and_dictations_is_successful(session, vo
             translation_id=2,
         ),
     ]
-    dictations = [
-        Dictation(
-            vocabulary_id=1,
-            n_correct=1
-        )
-    ]
+    dictations = [Dictation(vocabulary_id=1, n_correct=1)]
 
     for word in words:
         session.add(word)
@@ -222,12 +221,14 @@ def test_delete_vocabulary_with_entries_and_dictations_is_successful(session, vo
     vocabulary_repo.delete(vocabulary_id)
 
     vocabulary_count = session.query(Vocabulary).count()
-    entries_count = session.query(VocabularyEntry).where(
-        VocabularyEntry.vocabulary_id == vocabulary_id
-    ).count()
-    dictations_count = session.query(Dictation).where(
-        Dictation.vocabulary_id == vocabulary_id
-    ).count()
+    entries_count = (
+        session.query(VocabularyEntry)
+        .where(VocabularyEntry.vocabulary_id == vocabulary_id)
+        .count()
+    )
+    dictations_count = (
+        session.query(Dictation).where(Dictation.vocabulary_id == vocabulary_id).count()
+    )
 
     assert entries_count == 0
     assert dictations_count == 0
@@ -477,8 +478,6 @@ def test_rename_vocabulary_raises_value_error(vocabulary_repo):
         - Текст исключения содержит сообщение о том, что словарь с указанным id не найден.
     """
     vocabulary_id = 999
-    expected_error_msg = (
-        f"Словаря с id={vocabulary_id} не существует"
-    )
+    expected_error_msg = f"Словаря с id={vocabulary_id} не существует"
     with pytest.raises(ValueError, match=expected_error_msg):
         vocabulary_repo.rename(vocabulary_id, "new_name")
