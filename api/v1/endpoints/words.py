@@ -1,9 +1,11 @@
 from fastapi import APIRouter
 from starlette import status
 
+from typing import List
+
 from api.dependencies import DatabaseDependency
 from repositories.word import WordRepository
-from schemas.word import WordCreate
+from schemas.word import WordCreate, WordListItem
 
 router = APIRouter(prefix="/words", tags=["words"])
 
@@ -15,7 +17,7 @@ async def word_create(data: WordCreate, session: DatabaseDependency):
     return word
 
 
-@router.get("/list", status_code=status.HTTP_200_OK)
+@router.get("/list", status_code=status.HTTP_200_OK, response_model=List[WordListItem])
 async def word_list(session: DatabaseDependency):
     repo = WordRepository(session)
     words = repo.list()
