@@ -32,7 +32,7 @@ async def vocabularies_list(session: DatabaseDependency):
 )
 async def vocabulary_detail(vocabulary_id: int, session: DatabaseDependency):
     repo = VocabularyRepository(session)
-    vocabulary = repo.get_vocabulary_with_entries(vocabulary_id)
+    vocabulary = repo.get(vocabulary_id)
     if not vocabulary:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -1,13 +1,11 @@
 import pytest
 
-from tests.conftest import vocabulary_repo
+from tests.conftest import test_vocabulary_with_entries, test_vocabulary_without_entries
 
 from schemas.vocabulary import VocabularyCreate
 
 from models.dictation import Dictation
 from models.entries import VocabularyEntry
-from models.translation import Translation
-from models.word import Word
 from models.vocabulary import Vocabulary
 
 
@@ -147,7 +145,7 @@ def test_delete_vocabulary_without_entries_and_dictations_is_successful(
 
 
 def test_delete_vocabulary_with_entries_and_dictations_is_successful(
-    session, vocabulary_repo
+    session, vocabulary_repo, test_vocabulary_with_entries
 ):
     """
     Тест успешного каскадного удаления словаря вместе со всеми связанными записями и диктантами.
@@ -172,52 +170,7 @@ def test_delete_vocabulary_with_entries_and_dictations_is_successful(
             - Общее количество словарей в базе данных равно 0.
         - (Подразумевается, что настроено каскадное удаление на уровне базы данных или в логике репозитория.)
     """
-    words = [
-        Word(text="Banana"),
-        Word(text="Apple"),
-    ]
-    translations = [
-        Translation(text="Банан"),
-        Translation(text="Яблоко"),
-    ]
-    vocabularies = [
-        Vocabulary(name="vocab1"),
-    ]
-    entries = [
-        VocabularyEntry(
-            vocabulary_id=1,
-            word_id=1,
-            translation_id=1,
-        ),
-        VocabularyEntry(
-            vocabulary_id=1,
-            word_id=2,
-            translation_id=2,
-        ),
-    ]
-    dictations = [Dictation(vocabulary_id=1, n_correct=1)]
-
-    for word in words:
-        session.add(word)
-        session.commit()
-
-    for translation in translations:
-        session.add(translation)
-        session.commit()
-
-    for vocabulary in vocabularies:
-        session.add(vocabulary)
-        session.commit()
-
-    for entry in entries:
-        session.add(entry)
-        session.commit()
-
-    for dictation in dictations:
-        session.add(dictation)
-        session.commit()
-
-    vocabulary_id = 1
+    vocabulary_id = test_vocabulary_with_entries.vocabulary_id
     vocabulary_repo.delete(vocabulary_id)
 
     vocabulary_count = session.query(Vocabulary).count()
@@ -254,7 +207,6 @@ def test_delete_vocabulary_raises_value_error(vocabulary_repo):
     with pytest.raises(ValueError) as ve:
         vocabulary_repo.delete(vocabulary_id)
 
-    assert ve.type == ValueError
     assert ve.value.args[0] == expected_error_msg
 
 
@@ -302,7 +254,7 @@ def test_list_of_vocabularies(vocabulary_repo):
             assert vocabulary[key] == value
 
 
-def test_get_vocabulary_with_entries(session, vocabulary_repo) -> dict | None:
+def test_get_vocabulary(vocabulary_repo, test_vocabulary_with_entries) -> dict | None:
     """
     Тест получения полной информации о словаре вместе со всеми его записями (слово + перевод).
 
@@ -313,7 +265,7 @@ def test_get_vocabulary_with_entries(session, vocabulary_repo) -> dict | None:
         - Все объекты сохранены в базе данных.
 
     Действие:
-        - Вызывается метод get_vocabulary_with_entries() с vocabulary_id = 1.
+        - Вызывается метод get() с vocabulary_id = 1.
 
     Ожидаемый результат:
         - Возвращается словарь, содержащий:
@@ -323,70 +275,45 @@ def test_get_vocabulary_with_entries(session, vocabulary_repo) -> dict | None:
         - Данные записей соответствуют созданным (Banana -> Банан, Apple -> Яблоко).
         - Порядок записей соответствует порядку добавления (Banana, Apple).
     """
-    words = [
-        Word(text="Banana"),
-        Word(text="Apple"),
-    ]
-    translations = [
-        Translation(text="Банан"),
-        Translation(text="Яблоко"),
-    ]
-    vocabularies = [
-        Vocabulary(name="vocab1"),
-    ]
-    entries = [
-        VocabularyEntry(
-            vocabulary_id=1,
-            word_id=1,
-            translation_id=1,
-        ),
-        VocabularyEntry(
-            vocabulary_id=1,
-            word_id=2,
-            translation_id=2,
-        ),
-    ]
-
-    for word in words:
-        session.add(word)
-        session.commit()
-
-    for translation in translations:
-        session.add(translation)
-        session.commit()
-
-    for vocabulary in vocabularies:
-        session.add(vocabulary)
-        session.commit()
-
-    for entry in entries:
-        session.add(entry)
-        session.commit()
-
     expected_data = {
         "vocabulary_id": 1,
-        "name": "vocab1",
+        "name": "vocab",
         "entries": [
             {
-                "word": "Banana",
-                "translation": "Банан",
+                "word": "blabla",
+                "translation": "блабла",
             },
             {
-                "word": "Apple",
-                "translation": "Яблоко",
+                "word": "bla",
+                "translation": "бла",
+            },
+        ],
+        "dictations": [
+            {
+                "dictation_id": 1,
+                "n_correct": 1,
+            },
+            {
+                "dictation_id": 2,
+                "n_correct": 2,
             },
         ],
     }
-    vocabulary_id = 1
-    actual_data = vocabulary_repo.get_vocabulary_with_entries(vocabulary_id)
+    vocabulary_id = test_vocabulary_with_entries.vocabulary_id
+    actual_data = vocabulary_repo.get(vocabulary_id)
 
     assert expected_data["vocabulary_id"] == actual_data["vocabulary_id"]
     assert expected_data["name"] == actual_data["name"]
     assert expected_data["entries"] == actual_data["entries"]
+    for expected_dictation, actual_dictation in zip(
+        expected_data["dictations"], actual_data["dictations"]
+    ):
+        for key, value in expected_dictation.items():
+            assert actual_dictation[key] == value
 
 
-def test_get_vocabulary_with_entries_returns_only_vocabulary_data(
-    session, vocabulary_repo
+def test_get_vocabulary_returns_only_vocabulary_data(
+    vocabulary_repo, test_vocabulary_without_entries
 ) -> dict | None:
     """
     Тест получения данных словаря без записей (entries).
@@ -396,31 +323,26 @@ def test_get_vocabulary_with_entries_returns_only_vocabulary_data(
         - В словаре отсутствуют записи (связи слов и переводов).
 
     Действие:
-        - Вызывается метод get_vocabulary_with_entries() с vocabulary_id = 1.
+        - Вызывается метод get() с vocabulary_id = 1.
 
     Ожидаемый результат:
         - Возвращается словарь, содержащий только поля vocabulary_id и name.
         - Поле entries отсутствует или равно пустому списку (в зависимости от реализации).
         - Данные соответствуют созданному словарю.
     """
-    vocabulary = Vocabulary(name="vocab1")
-    session.add(vocabulary)
-    session.commit()
     expected_data = {
         "vocabulary_id": 1,
-        "name": "vocab1",
+        "name": "vocabulary",
     }
-    vocabulary_id = 1
+    vocabulary_id = test_vocabulary_without_entries.vocabulary_id
 
-    actual_data = vocabulary_repo.get_vocabulary_with_entries(vocabulary_id)
+    actual_data = vocabulary_repo.get(vocabulary_id)
 
     assert expected_data["vocabulary_id"] == actual_data["vocabulary_id"]
     assert expected_data["name"] == actual_data["name"]
 
 
-def test_get_vocabulary_with_entries_returns_none(
-    session, vocabulary_repo
-) -> dict | None:
+def test_get_vocabulary_returns_none(session, vocabulary_repo) -> dict | None:
     """
     Тест возврата None при запросе несуществующего словаря.
 
@@ -428,18 +350,18 @@ def test_get_vocabulary_with_entries_returns_none(
         - В базе данных нет словаря с vocabulary_id = 1.
 
     Действие:
-        - Вызывается метод get_vocabulary_with_entries() с vocabulary_id = 1.
+        - Вызывается метод get() с vocabulary_id = 1.
 
     Ожидаемый результат:
         - Метод возвращает None, так как словарь не найден.
     """
     vocabulary_id = 1
-    actual_data = vocabulary_repo.get_vocabulary_with_entries(vocabulary_id)
+    actual_data = vocabulary_repo.get(vocabulary_id)
 
     assert actual_data is None
 
 
-def test_rename_vocabulary(session, vocabulary_repo):
+def test_rename_vocabulary(session, vocabulary_repo, test_vocabulary_without_entries):
     """
     Тест успешного переименования существующего словаря.
 
@@ -453,11 +375,7 @@ def test_rename_vocabulary(session, vocabulary_repo):
         - Метод возвращает обновлённый объект словаря.
         - Поле name обновлённого объекта равно "new_vocab1".
     """
-    vocabulary = Vocabulary(name="vocab1")
-    session.add(vocabulary)
-    session.commit()
-
-    vocabulary_id = 1
+    vocabulary_id = test_vocabulary_without_entries.vocabulary_id
     name = "new_vocab1"
     vocabulary = vocabulary_repo.rename(vocabulary_id, name)
 
@@ -484,7 +402,7 @@ def test_rename_vocabulary_raises_value_error(vocabulary_repo):
         vocabulary_repo.rename(vocabulary_id, "new_name")
 
 
-def test_get_by_id_returns_vocabulary(session, vocabulary_repo):
+def test_get_by_id_returns_vocabulary(vocabulary_repo, test_vocabulary_without_entries):
     """
     Тест проверяет получение словаря по его идентификатору через репозиторий словарей.
 
@@ -500,12 +418,9 @@ def test_get_by_id_returns_vocabulary(session, vocabulary_repo):
             - name = "vocab1".
         - Объект не равен None.
     """
-    vocabulary = Vocabulary(name="vocab1")
-    session.add(vocabulary)
-    session.commit()
     expected_data = {
         "vocabulary_id": 1,
-        "name": "vocab1",
+        "name": "vocabulary",
     }
     vocabulary_id = 1
 

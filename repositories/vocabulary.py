@@ -8,6 +8,7 @@ from models.vocabulary import Vocabulary as VocabularyModel
 from models.entries import VocabularyEntry as VocabularyEntryModel
 from models.translation import Translation as TranslationModel
 from models.word import Word as WordModel
+from models.dictation import Dictation as DictationModel
 
 
 class VocabularyRepository:
@@ -63,8 +64,8 @@ class VocabularyRepository:
         )
         return vocabulary.scalar()
 
-    def get_vocabulary_with_entries(self, vocabulary_id: int) -> dict | None:
-        stms = (
+    def get(self, vocabulary_id: int) -> dict | None:
+        entries_stmt = (
             select(
                 VocabularyModel.vocabulary_id,
                 VocabularyModel.name,
@@ -83,8 +84,14 @@ class VocabularyRepository:
             .join(WordModel, WordModel.word_id == VocabularyEntryModel.word_id)
             .where(VocabularyModel.vocabulary_id == vocabulary_id)
         )
-        rows = self._session.execute(stms).mappings().all()
-        if not rows:
+        dictations_stmt = select(
+            DictationModel.dictation_id,
+            DictationModel.n_correct,
+            DictationModel.passed_at,
+        ).where(DictationModel.vocabulary_id == vocabulary_id)
+        entries_rows = self._session.execute(entries_stmt).mappings().all()
+
+        if not entries_rows:
             vocabulary = self.get_by_id(vocabulary_id)
             if not vocabulary:
                 return None
@@ -93,12 +100,24 @@ class VocabularyRepository:
                 "name": vocabulary.name,
                 "created_at": vocabulary.created_at,
             }
+
+        dictation_rows = self._session.execute(dictations_stmt).mappings().all()
+
         result = {
-            "vocabulary_id": rows[0]["vocabulary_id"],
-            "name": rows[0]["name"],
-            "created_at": rows[0]["created_at"],
+            "vocabulary_id": entries_rows[0]["vocabulary_id"],
+            "name": entries_rows[0]["name"],
+            "created_at": entries_rows[0]["created_at"],
             "entries": [
-                {"word": r["word"], "translation": r["translation"]} for r in rows
+                {"word": r["word"], "translation": r["translation"]}
+                for r in entries_rows
+            ],
+            "dictations": [
+                {
+                    "dictation_id": r["dictation_id"],
+                    "n_correct": r["n_correct"],
+                    "passed_at": r["passed_at"],
+                }
+                for r in dictation_rows
             ],
         }
         return result
@@ -112,13 +131,18 @@ class VocabularyRepository:
 
     def rename(self, vocabulary_id: int, name: str):
         vocabulary = self.get_by_id(vocabulary_id)
+
         if not vocabulary:
             raise ValueError(f"Словаря с id={vocabulary_id} не существует")
+
         vocabularies_names = self.get_vocabularies_names()
+
         if name == vocabulary.name:
             return vocabulary
+
         if name in vocabularies_names:
             raise ValueError(f"Словарь с таким названием(<{name}>) уже существует")
+
         vocabulary.name = name
         self._session.commit()
         self._session.refresh(vocabulary)

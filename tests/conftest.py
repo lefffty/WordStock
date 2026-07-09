@@ -10,6 +10,7 @@ import pytest
 
 from core.settings import settings
 from core.db import get_session
+from models import Dictation
 
 from models.base import Base
 from models.vocabulary import Vocabulary
@@ -138,6 +139,14 @@ def test_vocabulary_with_entries(session):
     ]
 
     session.add_all(entries)
+    session.flush()
+
+    dictations = [
+        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=1),
+        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=2),
+    ]
+
+    session.add_all(dictations)
     session.flush()
 
     yield vocabulary
