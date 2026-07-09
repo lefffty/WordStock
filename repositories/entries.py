@@ -22,10 +22,13 @@ class VocabularyEntriesRepository:
 
         if not word_repo.get_by_id(data.word_id):
             raise ValueError(f"Слова с id={data.word_id} не существует")
+
         if not translation_repo.get_by_id(data.translation_id):
             raise ValueError(f"Перевода слова с id={data.translation_id} не существует")
+
         if not vocabulary_repo.get_by_id(data.vocabulary_id):
             raise ValueError(f"Словаря с id={data.vocabulary_id} не существует")
+
         entry = VocabularyEntryModel(**data.model_dump())
         self._session.add(entry)
         self._session.commit()
@@ -35,18 +38,21 @@ class VocabularyEntriesRepository:
     def update(
         self, entry_id: int, data: VocabularyEntryUpdate
     ) -> VocabularyEntryModel:
-        entry = self.get_entry_by_id(entry_id)
-        if not entry:
-            raise ValueError(f"Записи с id={entry_id} не существует")
-
         word_repo = WordRepository(self._session)
         translation_repo = TranslationRepository(self._session)
         vocabulary_repo = VocabularyRepository(self._session)
 
+        entry = self.get_entry_by_id(entry_id)
+
+        if not entry:
+            raise ValueError(f"Записи с id={entry_id} не существует")
+
         if not word_repo.get_by_id(data.word_id):
             raise ValueError(f"Слова с id={data.word_id} не существует")
+
         if not translation_repo.get_by_id(data.translation_id):
             raise ValueError(f"Перевода слова с id={data.translation_id} не существует")
+
         if not vocabulary_repo.get_by_id(data.vocabulary_id):
             raise ValueError(f"Словаря с id={data.vocabulary_id} не существует")
 
@@ -58,10 +64,19 @@ class VocabularyEntriesRepository:
         self._session.refresh(entry)
         return entry
 
+    def get_entries_count(self, vocabulary_id: int) -> int:
+        stms = select(VocabularyEntryModel).where(
+            VocabularyEntryModel.vocabulary_id == vocabulary_id
+        )
+        n_entries = len(self._session.execute(stms).scalars().all())
+        return n_entries
+
     def delete(self, entry_id: int) -> None:
         result = self.get_entry_by_id(entry_id)
+
         if not result:
             raise ValueError(f"Записи с id={entry_id} не существует")
+
         self._session.delete(result)
         self._session.commit()
 

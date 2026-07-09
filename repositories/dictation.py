@@ -1,11 +1,10 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from typing import List
-
 from schemas.dictation import DictationCreate
+from repositories.entries import VocabularyEntriesRepository
+from repositories.vocabulary import VocabularyRepository
 from models.dictation import Dictation as DictationModel
-from models.entries import VocabularyEntry
 
 
 class DictationRepository:
@@ -13,16 +12,17 @@ class DictationRepository:
         self._session = session
 
     def create(self, data: DictationCreate) -> DictationModel:
+        entries_repo = VocabularyEntriesRepository(self._session)
+        vocabulary_repo = VocabularyRepository(self._session)
+
         vocabulary_id = data.vocabulary_id
 
-        stms = select(VocabularyEntry).where(
-            VocabularyEntry.vocabulary_id == vocabulary_id
-        )
+        if not vocabulary_repo.get_by_id(vocabulary_id):
+            raise ValueError(f"Словаря с id={vocabulary_id} не существует")
 
-        entries = self._session.execute(stms).scalars().all()
-        n_entries = len(entries)
+        n_entries = entries_repo.get_entries_count(vocabulary_id)
 
-        if not entries:
+        if n_entries == 0:
             raise ValueError(f"Словарь с id={vocabulary_id} пустой")
 
         n_correct = data.n_correct

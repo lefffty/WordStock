@@ -358,3 +358,53 @@ def test_delete_entry_raises_value_error(session, entries_repo):
 
     assert ve.type == ValueError
     assert ve.value.args[0] == expected_error_msg
+
+
+def test_get_entries_count_returns_positive_for_vocabulary_with_entries(
+    entries_repo, test_vocabulary_with_entries
+):
+    """
+    Тест проверяет, что метод get_entries_count() возвращает корректное
+    количество записей для словаря, содержащего записи.
+
+    Предусловия:
+        - В базе данных создан словарь с двумя записями (фикстура test_vocabulary_with_entries).
+
+    Действие:
+        - Вызывается метод get_entries_count() с vocabulary_id этого словаря.
+
+    Ожидаемый результат:
+        - Метод возвращает число 2, соответствующее количеству записей в словаре.
+    """
+    expected_count = 2
+
+    actual_count = entries_repo.get_entries_count(
+        test_vocabulary_with_entries.vocabulary_id
+    )
+
+    assert actual_count == expected_count
+
+
+def test_get_entries_count_returns_zero_for_vocabulary_without_entries(
+    entries_repo, test_vocabulary_without_entries
+):
+    """
+    Тест проверяет, что метод get_entries_count() возвращает 0
+    для словаря, не содержащего записей.
+
+    Предусловия:
+        - В базе данных создан словарь без записей (фикстура test_vocabulary_without_entries).
+
+    Действие:
+        - Вызывается метод get_entries_count() с vocabulary_id этого словаря.
+
+    Ожидаемый результат:
+        - Метод возвращает число 0.
+    """
+    expected_count = 0
+
+    actual_count = entries_repo.get_entries_count(
+        test_vocabulary_without_entries.vocabulary_id
+    )
+
+    assert actual_count == expected_count

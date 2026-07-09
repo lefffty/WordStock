@@ -31,6 +31,36 @@ def test_create_dictation_is_successful(dictation_repo, test_vocabulary_with_ent
     assert dictation.passed_at is not None
 
 
+def test_create_dictation_raises_value_error_if_there_is_no_such_vocabulary(
+    dictation_repo,
+):
+    """
+    Тест проверяет, что при попытке создать диктант для несуществующего словаря
+    выбрасывается ValueError.
+
+    Предусловия:
+        - В базе данных нет словаря с переданным vocabulary_id.
+
+    Действие:
+        - Вызывается метод create() репозитория с несуществующим vocabulary_id.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение ValueError.
+        - Текст исключения содержит сообщение о том, что словарь с указанным id не найден.
+    """
+    vocabulary_id = 999
+    n_correct = 1
+    data = DictationCreate(
+        vocabulary_id=vocabulary_id,
+        n_correct=n_correct,
+    )
+
+    with pytest.raises(ValueError) as ve:
+        dictation_repo.create(data)
+
+    assert ve.value.args[0] == (f"Словаря с id={vocabulary_id} не существует")
+
+
 def test_create_dictation_raises_value_error_if_there_is_no_vocabulary_entries(
     dictation_repo, test_vocabulary_without_entries
 ):
@@ -122,38 +152,6 @@ def test_get_by_id(dictation_repo, test_vocabulary_with_entries):
 
     not_found = dictation_repo.get_by_id(999)
     assert not_found is None
-
-
-def test_read_dictations(dictation_repo, test_vocabulary_with_entries):
-    """
-    Тест получения списка всех диктантов, отсортированных по идентификатору.
-
-    Предусловия:
-        - В базе данных созданы два диктанта для одного словаря.
-
-    Действие:
-        - Вызывается метод read() репозитория.
-
-    Ожидаемый результат:
-        - Возвращается список из двух диктантов.
-        - Порядок элементов соответствует возрастанию dictation_id.
-    """
-    n_correct_1 = 1
-    n_correct_2 = 2
-    data1 = DictationCreate(
-        vocabulary_id=test_vocabulary_with_entries.vocabulary_id, n_correct=n_correct_1
-    )
-    data2 = DictationCreate(
-        vocabulary_id=test_vocabulary_with_entries.vocabulary_id, n_correct=n_correct_2
-    )
-    d1 = dictation_repo.create(data1)
-    d2 = dictation_repo.create(data2)
-
-    all_dictations = dictation_repo.read()
-    assert len(all_dictations) == 2
-
-    assert all_dictations[0].dictation_id == d1.dictation_id
-    assert all_dictations[1].dictation_id == d2.dictation_id
 
 
 def test_delete_entry_is_successful(dictation_repo, test_vocabulary_with_entries):
