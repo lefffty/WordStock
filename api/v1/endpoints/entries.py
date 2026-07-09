@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Path
 
 from repositories.entries import VocabularyEntriesRepository
 from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
@@ -25,7 +25,7 @@ async def entry_create(data: VocabularyEntryCreate, session: DatabaseDependency)
 
 
 @router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def entry_delete(entry_id: int, session: DatabaseDependency):
+async def entry_delete(session: DatabaseDependency, entry_id: int = Path(ge=1)):
     repo = VocabularyEntriesRepository(session)
     try:
         repo.delete(entry_id)
@@ -38,7 +38,7 @@ async def entry_delete(entry_id: int, session: DatabaseDependency):
 
 @router.put("/{entry_id}", status_code=status.HTTP_202_ACCEPTED)
 async def entry_update(
-    entry_id: int, data: VocabularyEntryUpdate, session: DatabaseDependency
+    data: VocabularyEntryUpdate, session: DatabaseDependency, entry_id: int = Path(ge=1)
 ):
     repo = VocabularyEntriesRepository(session)
     try:
