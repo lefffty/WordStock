@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, status
 from repositories.entries import VocabularyEntriesRepository
 from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
 from api.dependencies import DatabaseDependency
+from core.exceptions import NotFoundError
 
 router = APIRouter(
     prefix="/entries",
@@ -15,7 +16,7 @@ async def entry_create(data: VocabularyEntryCreate, session: DatabaseDependency)
     repo = VocabularyEntriesRepository(session)
     try:
         entry = repo.create(data)
-    except ValueError as e:
+    except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
@@ -28,7 +29,7 @@ async def entry_delete(entry_id: int, session: DatabaseDependency):
     repo = VocabularyEntriesRepository(session)
     try:
         repo.delete(entry_id)
-    except ValueError as e:
+    except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
@@ -43,7 +44,7 @@ async def entry_update(
     try:
         entry = repo.update(entry_id, data)
         return entry
-    except ValueError as e:
+    except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),

@@ -5,6 +5,12 @@ from schemas.dictation import DictationCreate
 from repositories.entries import VocabularyEntriesRepository
 from repositories.vocabulary import VocabularyRepository
 from models.dictation import Dictation as DictationModel
+from core.exceptions import (
+    VocabularyNotFoundError,
+    EmptyVocabularyError,
+    InvalidNCorrectError,
+    DictationNotFoundError,
+)
 
 
 class DictationRepository:
@@ -18,17 +24,17 @@ class DictationRepository:
         vocabulary_id = data.vocabulary_id
 
         if not vocabulary_repo.get_by_id(vocabulary_id):
-            raise ValueError(f"Словаря с id={vocabulary_id} не существует")
+            raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
 
         n_entries = entries_repo.get_entries_count(vocabulary_id)
 
         if n_entries == 0:
-            raise ValueError(f"Словарь с id={vocabulary_id} пустой")
+            raise EmptyVocabularyError(f"Словарь с id={vocabulary_id} пустой")
 
         n_correct = data.n_correct
 
         if n_correct > n_entries:
-            raise ValueError(
+            raise InvalidNCorrectError(
                 f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
             )
 
@@ -48,7 +54,7 @@ class DictationRepository:
         dictation = self.get_by_id(dictation_id)
 
         if not dictation:
-            raise ValueError(f"Диктанта с id={dictation_id} не существует")
+            raise DictationNotFoundError(f"Диктанта с id={dictation_id} не существует")
 
         self._session.delete(dictation)
         self._session.commit()

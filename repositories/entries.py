@@ -6,6 +6,12 @@ from repositories.vocabulary import VocabularyRepository
 from repositories.word import WordRepository
 from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
 from models.entries import VocabularyEntry as VocabularyEntryModel
+from core.exceptions import (
+    WordNotFoundError,
+    TranslationNotFoundError,
+    VocabularyNotFoundError,
+    EntryNotFoundError,
+)
 
 
 class VocabularyEntriesRepository:
@@ -21,13 +27,17 @@ class VocabularyEntriesRepository:
         vocabulary_repo = VocabularyRepository(self._session)
 
         if not word_repo.get_by_id(data.word_id):
-            raise ValueError(f"Слова с id={data.word_id} не существует")
+            raise WordNotFoundError(f"Слова с id={data.word_id} не существует")
 
         if not translation_repo.get_by_id(data.translation_id):
-            raise ValueError(f"Перевода слова с id={data.translation_id} не существует")
+            raise TranslationNotFoundError(
+                f"Перевода слова с id={data.translation_id} не существует"
+            )
 
         if not vocabulary_repo.get_by_id(data.vocabulary_id):
-            raise ValueError(f"Словаря с id={data.vocabulary_id} не существует")
+            raise VocabularyNotFoundError(
+                f"Словаря с id={data.vocabulary_id} не существует"
+            )
 
         entry = VocabularyEntryModel(**data.model_dump())
         self._session.add(entry)
@@ -45,16 +55,20 @@ class VocabularyEntriesRepository:
         entry = self.get_entry_by_id(entry_id)
 
         if not entry:
-            raise ValueError(f"Записи с id={entry_id} не существует")
+            raise EntryNotFoundError(f"Записи с id={entry_id} не существует")
 
         if not word_repo.get_by_id(data.word_id):
-            raise ValueError(f"Слова с id={data.word_id} не существует")
+            raise WordNotFoundError(f"Слова с id={data.word_id} не существует")
 
         if not translation_repo.get_by_id(data.translation_id):
-            raise ValueError(f"Перевода слова с id={data.translation_id} не существует")
+            raise TranslationNotFoundError(
+                f"Перевода слова с id={data.translation_id} не существует"
+            )
 
         if not vocabulary_repo.get_by_id(data.vocabulary_id):
-            raise ValueError(f"Словаря с id={data.vocabulary_id} не существует")
+            raise VocabularyNotFoundError(
+                f"Словаря с id={data.vocabulary_id} не существует"
+            )
 
         entry.word_id = data.word_id
         entry.translation_id = data.translation_id
@@ -75,7 +89,7 @@ class VocabularyEntriesRepository:
         result = self.get_entry_by_id(entry_id)
 
         if not result:
-            raise ValueError(f"Записи с id={entry_id} не существует")
+            raise EntryNotFoundError(f"Записи с id={entry_id} не существует")
 
         self._session.delete(result)
         self._session.commit()

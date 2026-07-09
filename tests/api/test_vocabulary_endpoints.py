@@ -325,7 +325,7 @@ def test_vocabulary_rename_returns_bad_request_error_if_there_is_no_such_vocabul
 
     response = client.put(f"/vocabulary/{vocabulary_id}", json={"name": name})
 
-    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.status_code == status.HTTP_404_NOT_FOUND
     assert response.json() == {"detail": f"Словаря с id={vocabulary_id} не существует"}
 
 

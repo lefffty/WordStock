@@ -1,4 +1,5 @@
 import pytest
+import re
 
 from tests.conftest import test_vocabulary_with_entries, test_vocabulary_without_entries
 
@@ -7,6 +8,7 @@ from schemas.vocabulary import VocabularyCreate
 from models.dictation import Dictation
 from models.entries import VocabularyEntry
 from models.vocabulary import Vocabulary
+from core.exceptions import NotFoundError, ValidationError
 
 
 def test_create_vocabulary_with_new_name(vocabulary_repo):
@@ -50,13 +52,10 @@ def test_create_vocabulary_with_existing_name_raises_value_error(vocabulary_repo
     name = "Test vocabulary"
     data = VocabularyCreate(name=name)
     vocabulary_repo.create(data)
-    expected_error_msg = "Словарь с таким названием(<Test vocabulary>) уже существует"
+    expected_error_msg = f"Словарь с таким названием(<{data.name}>) уже существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(ValidationError, match=re.escape(expected_error_msg)):
         vocabulary_repo.create(data)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == expected_error_msg
 
 
 def test_get_by_id(vocabulary_repo):
@@ -204,10 +203,8 @@ def test_delete_vocabulary_raises_value_error(vocabulary_repo):
     """
     vocabulary_id = 1
     expected_error_msg = "Словаря с id=1 не существует"
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_error_msg):
         vocabulary_repo.delete(vocabulary_id)
-
-    assert ve.value.args[0] == expected_error_msg
 
 
 def test_list_of_vocabularies(vocabulary_repo):
@@ -342,25 +339,6 @@ def test_get_vocabulary_returns_only_vocabulary_data(
     assert expected_data["name"] == actual_data["name"]
 
 
-def test_get_vocabulary_returns_none(session, vocabulary_repo) -> dict | None:
-    """
-    Тест возврата None при запросе несуществующего словаря.
-
-    Предусловия:
-        - В базе данных нет словаря с vocabulary_id = 1.
-
-    Действие:
-        - Вызывается метод get() с vocabulary_id = 1.
-
-    Ожидаемый результат:
-        - Метод возвращает None, так как словарь не найден.
-    """
-    vocabulary_id = 1
-    actual_data = vocabulary_repo.get(vocabulary_id)
-
-    assert actual_data is None
-
-
 def test_rename_vocabulary(session, vocabulary_repo, test_vocabulary_without_entries):
     """
     Тест успешного переименования существующего словаря.
@@ -398,7 +376,7 @@ def test_rename_vocabulary_raises_value_error(vocabulary_repo):
     """
     vocabulary_id = 999
     expected_error_msg = f"Словаря с id={vocabulary_id} не существует"
-    with pytest.raises(ValueError, match=expected_error_msg):
+    with pytest.raises(NotFoundError, match=expected_error_msg):
         vocabulary_repo.rename(vocabulary_id, "new_name")
 
 

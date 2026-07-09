@@ -11,6 +11,7 @@ from schemas.vocabulary import (
     VocabularyRename,
     VocabularyInitial,
 )
+from core.exceptions import NotFoundError, ValidationError
 
 router = APIRouter(
     prefix="/vocabulary",
@@ -32,8 +33,9 @@ async def vocabularies_list(session: DatabaseDependency):
 )
 async def vocabulary_detail(vocabulary_id: int, session: DatabaseDependency):
     repo = VocabularyRepository(session)
-    vocabulary = repo.get(vocabulary_id)
-    if not vocabulary:
+    try:
+        vocabulary = repo.get(vocabulary_id)
+    except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Словаря с id={vocabulary_id} не существует",
@@ -47,7 +49,7 @@ async def vocabulary_create(session: DatabaseDependency, data: VocabularyCreate)
     try:
         vocabulary = repo.create(data)
         return vocabulary
-    except ValueError as e:
+    except ValidationError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
@@ -61,7 +63,12 @@ async def vocabulary_rename(
     repo = VocabularyRepository(session)
     try:
         repo.rename(vocabulary_id, **data.model_dump())
-    except ValueError as e:
+    except NotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        )
+    except ValidationError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
@@ -73,7 +80,7 @@ async def vocabulary_delete(vocabulary_id: int, session: DatabaseDependency):
     repo = VocabularyRepository(session)
     try:
         repo.delete(vocabulary_id)
-    except ValueError as e:
+    except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),

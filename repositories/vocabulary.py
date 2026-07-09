@@ -9,6 +9,10 @@ from models.entries import VocabularyEntry as VocabularyEntryModel
 from models.translation import Translation as TranslationModel
 from models.word import Word as WordModel
 from models.dictation import Dictation as DictationModel
+from core.exceptions import (
+    VocabularyNotFoundError,
+    VocabularyNameNotUniqueError,
+)
 
 
 class VocabularyRepository:
@@ -48,7 +52,9 @@ class VocabularyRepository:
         vocabularies_names = self.get_vocabularies_names()
 
         if data.name in vocabularies_names:
-            raise ValueError(f"Словарь с таким названием(<{data.name}>) уже существует")
+            raise VocabularyNameNotUniqueError(
+                f"Словарь с таким названием(<{data.name}>) уже существует"
+            )
 
         vocabulary = VocabularyModel(**data.model_dump())
         self._session.add(vocabulary)
@@ -65,6 +71,11 @@ class VocabularyRepository:
         return vocabulary.scalar()
 
     def get(self, vocabulary_id: int) -> dict | None:
+        vocabulary = self.get_by_id(vocabulary_id)
+
+        if not vocabulary:
+            raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
+
         entries_stmt = (
             select(
                 VocabularyModel.vocabulary_id,
@@ -92,9 +103,6 @@ class VocabularyRepository:
         entries_rows = self._session.execute(entries_stmt).mappings().all()
 
         if not entries_rows:
-            vocabulary = self.get_by_id(vocabulary_id)
-            if not vocabulary:
-                return None
             return {
                 "vocabulary_id": vocabulary.vocabulary_id,
                 "name": vocabulary.name,
@@ -125,7 +133,7 @@ class VocabularyRepository:
     def delete(self, vocabulary_id: int):
         vocabulary = self.get_by_id(vocabulary_id)
         if not vocabulary:
-            raise ValueError(f"Словаря с id={vocabulary_id} не существует")
+            raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
         self._session.delete(vocabulary)
         self._session.commit()
 
@@ -133,7 +141,7 @@ class VocabularyRepository:
         vocabulary = self.get_by_id(vocabulary_id)
 
         if not vocabulary:
-            raise ValueError(f"Словаря с id={vocabulary_id} не существует")
+            raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
 
         vocabularies_names = self.get_vocabularies_names()
 
@@ -141,7 +149,9 @@ class VocabularyRepository:
             return vocabulary
 
         if name in vocabularies_names:
-            raise ValueError(f"Словарь с таким названием(<{name}>) уже существует")
+            raise VocabularyNameNotUniqueError(
+                f"Словарь с таким названием(<{name}>) уже существует"
+            )
 
         vocabulary.name = name
         self._session.commit()

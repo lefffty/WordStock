@@ -1,8 +1,10 @@
 import pytest
+import re
 
 from tests.conftest import test_vocabulary_with_entries, test_vocabulary_without_entries
 
 from schemas.dictation import DictationCreate
+from core.exceptions import NotFoundError, ValidationError
 
 
 def test_create_dictation_is_successful(dictation_repo, test_vocabulary_with_entries):
@@ -54,11 +56,10 @@ def test_create_dictation_raises_value_error_if_there_is_no_such_vocabulary(
         vocabulary_id=vocabulary_id,
         n_correct=n_correct,
     )
+    expected_error_msg = f"Словаря с id={vocabulary_id} не существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_error_msg):
         dictation_repo.create(data)
-
-    assert ve.value.args[0] == (f"Словаря с id={vocabulary_id} не существует")
 
 
 def test_create_dictation_raises_value_error_if_there_is_no_vocabulary_entries(
@@ -83,13 +84,10 @@ def test_create_dictation_raises_value_error_if_there_is_no_vocabulary_entries(
         vocabulary_id=test_vocabulary_without_entries.vocabulary_id,
         n_correct=n_correct,
     )
+    expected_error_msg = f"Словарь с id={test_vocabulary_without_entries.vocabulary_id} пустой"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(ValidationError, match=expected_error_msg):
         dictation_repo.create(data)
-
-    assert ve.value.args[0] == (
-        f"Словарь с id={test_vocabulary_without_entries.vocabulary_id} пустой"
-    )
 
 
 def test_create_dictation_raises_value_error_if_n_correct_gt_n_entries(
@@ -115,13 +113,10 @@ def test_create_dictation_raises_value_error_if_n_correct_gt_n_entries(
     data = DictationCreate(
         vocabulary_id=test_vocabulary_with_entries.vocabulary_id, n_correct=n_correct
     )
+    expected_error_msg = f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(ValidationError, match=re.escape(expected_error_msg)):
         dictation_repo.create(data)
-
-    assert ve.value.args[0] == (
-        f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
-    )
 
 
 def test_get_by_id(dictation_repo, test_vocabulary_with_entries):
@@ -196,5 +191,5 @@ def test_delete_entry_raises_value_error(dictation_repo):
     """
     dictation_id = 999
     expected_error_msg = "Диктанта с id=999 не существует"
-    with pytest.raises(ValueError, match=expected_error_msg):
+    with pytest.raises(NotFoundError, match=expected_error_msg):
         dictation_repo.delete(dictation_id)

@@ -9,6 +9,7 @@ from tests.factories.factories import (
 )
 
 from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
+from core.exceptions import NotFoundError, ValidationError
 
 
 def test_create_entry_is_successful(session, entries_repo):
@@ -70,11 +71,8 @@ def test_create_entry_raises_value_if_there_is_no_such_vocabulary(
     )
     expected_exc_msg = f"Словаря с id={vocabulary_id} не существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_exc_msg):
         entries_repo.create(data)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == expected_exc_msg
 
 
 def test_create_entry_raises_value_if_there_is_no_such_word(session, entries_repo):
@@ -103,11 +101,8 @@ def test_create_entry_raises_value_if_there_is_no_such_word(session, entries_rep
     )
     expected_exc_info = f"Слова с id={word_id} не существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_exc_info):
         entries_repo.create(data)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == expected_exc_info
 
 
 def test_create_entry_raises_value_if_there_is_no_such_translation(
@@ -138,11 +133,8 @@ def test_create_entry_raises_value_if_there_is_no_such_translation(
     )
     expected_exc_info = f"Перевода слова с id={translation_id} не существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_exc_info):
         entries_repo.create(data)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == expected_exc_info
 
 
 def test_get_entry_by_id(session, entries_repo):
@@ -233,12 +225,10 @@ def test_update_entry_raises_value_error_if_there_is_no_such_new_word(
         translation_id=entry.translation_id,
         vocabulary_id=entry.vocabulary_id,
     )
+    expected_exc_info = f"Слова с id={word_id} не существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_exc_info):
         entries_repo.update(entry_id, data)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == f"Слова с id={word_id} не существует"
 
 
 def test_update_entry_raises_value_error_if_there_is_no_such_translation(
@@ -267,12 +257,10 @@ def test_update_entry_raises_value_error_if_there_is_no_such_translation(
         translation_id=translation_id,
         vocabulary_id=entry.vocabulary_id,
     )
+    expected_exc_info = f"Перевода слова с id={translation_id} не существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_exc_info):
         entries_repo.update(entry_id, data)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == f"Перевода слова с id={translation_id} не существует"
 
 
 def test_update_entry_raises_value_error_if_there_is_no_such_vocabulary(
@@ -301,12 +289,10 @@ def test_update_entry_raises_value_error_if_there_is_no_such_vocabulary(
         translation_id=entry.translation_id,
         vocabulary_id=vocabulary_id,
     )
+    expected_exc_info = f"Словаря с id={vocabulary_id} не существует"
 
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_exc_info):
         entries_repo.update(entry_id, data)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == f"Словаря с id={vocabulary_id} не существует"
 
 
 def test_delete_entry_is_successful(session, entries_repo):
@@ -353,11 +339,8 @@ def test_delete_entry_raises_value_error(session, entries_repo):
     """
     entry_id = 1
     expected_error_msg = "Записи с id=1 не существует"
-    with pytest.raises(ValueError) as ve:
+    with pytest.raises(NotFoundError, match=expected_error_msg):
         entries_repo.delete(entry_id)
-
-    assert ve.type == ValueError
-    assert ve.value.args[0] == expected_error_msg
 
 
 def test_get_entries_count_returns_positive_for_vocabulary_with_entries(
