@@ -5,12 +5,13 @@ from tests.factories.factories import (
     create_word,
     create_translation,
     create_vocabulary,
+    create_entry,
 )
 
-from schemas.entries import VocabularyEntryCreate
+from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
 
 
-def test_create_entry(session, entries_repo):
+def test_create_entry_is_successful(session, entries_repo):
     """
     Тест успешного создания записи (связи слово-перевод-словарь).
 
@@ -39,6 +40,109 @@ def test_create_entry(session, entries_repo):
     assert entry.vocabulary_id == vocabulary.vocabulary_id
     assert entry.word_id == word.word_id
     assert entry.translation_id == translation.translation_id
+
+
+def test_create_entry_raises_value_if_there_is_no_such_vocabulary(
+    session, entries_repo
+):
+    """
+    Тест проверяет, что при попытке создать запись (связь слово-перевод-словарь)
+    с несуществующим vocabulary_id выбрасывается ValueError.
+
+    Предусловия:
+        - Созданы слово и перевод через фабрики.
+        - Передаётся vocabulary_id, которого нет в базе данных.
+
+    Действие:
+        - Вызывается метод create() репозитория entries с несуществующим vocabulary_id.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение ValueError.
+        - Текст исключения содержит сообщение о том, что словарь с указанным id не найден.
+    """
+    translation = create_translation(session)
+    word = create_word(session)
+    vocabulary_id = 9999
+    data = VocabularyEntryCreate(
+        word_id=word.word_id,
+        translation_id=translation.translation_id,
+        vocabulary_id=vocabulary_id,
+    )
+    expected_exc_msg = f"Словаря с id={vocabulary_id} не существует"
+
+    with pytest.raises(ValueError) as ve:
+        entries_repo.create(data)
+
+    assert ve.type == ValueError
+    assert ve.value.args[0] == expected_exc_msg
+
+
+def test_create_entry_raises_value_if_there_is_no_such_word(session, entries_repo):
+    """
+    Тест проверяет, что при попытке создать запись с несуществующим word_id
+    выбрасывается ValueError.
+
+    Предусловия:
+        - Созданы перевод и словарь через фабрики.
+        - Передаётся word_id, которого нет в базе данных.
+
+    Действие:
+        - Вызывается метод create() репозитория entries с несуществующим word_id.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение ValueError.
+        - Текст исключения содержит сообщение о том, что слово с указанным id не найдено.
+    """
+    word_id = 9999
+    translation = create_translation(session)
+    vocabulary = create_vocabulary(session)
+    data = VocabularyEntryCreate(
+        word_id=word_id,
+        translation_id=translation.translation_id,
+        vocabulary_id=vocabulary.vocabulary_id,
+    )
+    expected_exc_info = f"Слова с id={word_id} не существует"
+
+    with pytest.raises(ValueError) as ve:
+        entries_repo.create(data)
+
+    assert ve.type == ValueError
+    assert ve.value.args[0] == expected_exc_info
+
+
+def test_create_entry_raises_value_if_there_is_no_such_translation(
+    session, entries_repo
+):
+    """
+    Тест проверяет, что при попытке создать запись с несуществующим translation_id
+    выбрасывается ValueError.
+
+    Предусловия:
+        - Созданы слово и словарь через фабрики.
+        - Передаётся translation_id, которого нет в базе данных.
+
+    Действие:
+        - Вызывается метод create() репозитория entries с несуществующим translation_id.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение ValueError.
+        - Текст исключения содержит сообщение о том, что перевод с указанным id не найден.
+    """
+    translation_id = 9999
+    word = create_word(session)
+    vocabulary = create_vocabulary(session)
+    data = VocabularyEntryCreate(
+        word_id=word.word_id,
+        translation_id=translation_id,
+        vocabulary_id=vocabulary.vocabulary_id,
+    )
+    expected_exc_info = f"Перевода слова с id={translation_id} не существует"
+
+    with pytest.raises(ValueError) as ve:
+        entries_repo.create(data)
+
+    assert ve.type == ValueError
+    assert ve.value.args[0] == expected_exc_info
 
 
 def test_get_entry_by_id(session, entries_repo):
@@ -71,6 +175,138 @@ def test_get_entry_by_id(session, entries_repo):
     assert entry.vocabulary_id == vocabulary.vocabulary_id
     assert entry.word_id == word.word_id
     assert entry.translation_id == translation.translation_id
+
+
+def test_update_entry_is_successful(session, entries_repo):
+    """
+    Тест проверяет успешное обновление существующей записи (связи слово-перевод-словарь).
+
+    Предусловия:
+        - В базе данных создана запись через фабрику create_entry().
+
+    Действие:
+        - Создаётся объект VocabularyEntryCreate с теми же самыми идентификаторами,
+          что и у существующей записи.
+        - Вызывается метод update() репозитория entries с этими данными.
+
+    Ожидаемый результат:
+        - Возвращается обновлённая запись.
+        - Значения полей (word_id, translation_id, vocabulary_id) соответствуют переданным.
+    """
+    entry = create_entry(session)
+    entry_id = entry.entry_id
+    data = VocabularyEntryCreate(
+        word_id=entry.word_id,
+        translation_id=entry.translation_id,
+        vocabulary_id=entry.vocabulary_id,
+    )
+    new_entry = entries_repo.update(entry_id, data)
+
+    assert entry.word_id == new_entry.word_id
+    assert entry.vocabulary_id == new_entry.vocabulary_id
+    assert entry.translation_id == new_entry.translation_id
+
+
+def test_update_entry_raises_value_error_if_there_is_no_such_new_word(
+    session, entries_repo
+):
+    """
+    Тест проверяет, что при попытке обновить запись, указав несуществующий word_id,
+    выбрасывается ValueError.
+
+    Предусловия:
+        - В базе данных создана запись через фабрику create_entry().
+
+    Действие:
+        - Создаётся объект VocabularyEntryCreate с новым word_id (несуществующим).
+        - Вызывается метод update() репозитория entries.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение ValueError.
+        - Текст исключения содержит сообщение о том, что слово с указанным id не найдено.
+    """
+    word_id = 999
+    entry = create_entry(session)
+    entry_id = entry.entry_id
+    data = VocabularyEntryUpdate(
+        word_id=word_id,
+        translation_id=entry.translation_id,
+        vocabulary_id=entry.vocabulary_id,
+    )
+
+    with pytest.raises(ValueError) as ve:
+        entries_repo.update(entry_id, data)
+
+    assert ve.type == ValueError
+    assert ve.value.args[0] == f"Слова с id={word_id} не существует"
+
+
+def test_update_entry_raises_value_error_if_there_is_no_such_translation(
+    session, entries_repo
+):
+    """
+    Тест проверяет, что при попытке обновить запись, указав несуществующий translation_id,
+    выбрасывается ValueError.
+
+    Предусловия:
+        - В базе данных создана запись через фабрику create_entry().
+
+    Действие:
+        - Создаётся объект VocabularyEntryCreate с новым translation_id (несуществующим).
+        - Вызывается метод update() репозитория entries.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение ValueError.
+        - Текст исключения содержит сообщение о том, что перевод с указанным id не найден.
+    """
+    translation_id = 999
+    entry = create_entry(session)
+    entry_id = entry.entry_id
+    data = VocabularyEntryCreate(
+        word_id=entry.word_id,
+        translation_id=translation_id,
+        vocabulary_id=entry.vocabulary_id,
+    )
+
+    with pytest.raises(ValueError) as ve:
+        entries_repo.update(entry_id, data)
+
+    assert ve.type == ValueError
+    assert ve.value.args[0] == f"Перевода слова с id={translation_id} не существует"
+
+
+def test_update_entry_raises_value_error_if_there_is_no_such_vocabulary(
+    session, entries_repo
+):
+    """
+    Тест проверяет, что при попытке обновить запись, указав несуществующий vocabulary_id,
+    выбрасывается ValueError.
+
+    Предусловия:
+        - В базе данных создана запись через фабрику create_entry().
+
+    Действие:
+        - Создаётся объект VocabularyEntryCreate с новым vocabulary_id (несуществующим).
+        - Вызывается метод update() репозитория entries.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение ValueError.
+        - Текст исключения содержит сообщение о том, что словарь с указанным id не найден.
+    """
+    vocabulary_id = 999
+    entry = create_entry(session)
+    entry_id = entry.entry_id
+    data = VocabularyEntryCreate(
+        word_id=entry.word_id,
+        translation_id=entry.translation_id,
+        vocabulary_id=vocabulary_id,
+    )
+
+    with pytest.raises(ValueError) as ve:
+        entries_repo.update(entry_id, data)
+
+    assert ve.type == ValueError
+    assert ve.value.args[0] == f"Словаря с id={vocabulary_id} не существует"
 
 
 def test_delete_entry_is_successful(session, entries_repo):

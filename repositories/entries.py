@@ -1,36 +1,69 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from typing import List
-
-from schemas.entries import VocabularyEntryCreate
-from models.word import Word
-from models.translation import Translation
+from repositories.translation import TranslationRepository
+from repositories.vocabulary import VocabularyRepository
+from repositories.word import WordRepository
+from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
 from models.entries import VocabularyEntry as VocabularyEntryModel
 
 
 class VocabularyEntriesRepository:
-    def __init__(self, session: Session):
+    def __init__(
+        self,
+        session: Session,
+    ):
         self._session = session
 
     def create(self, data: VocabularyEntryCreate) -> VocabularyEntryModel:
+        word_repo = WordRepository(self._session)
+        translation_repo = TranslationRepository(self._session)
+        vocabulary_repo = VocabularyRepository(self._session)
+
+        if not word_repo.get_by_id(data.word_id):
+            raise ValueError(f"Слова с id={data.word_id} не существует")
+        if not translation_repo.get_by_id(data.translation_id):
+            raise ValueError(f"Перевода слова с id={data.translation_id} не существует")
+        if not vocabulary_repo.get_by_id(data.vocabulary_id):
+            raise ValueError(f"Словаря с id={data.vocabulary_id} не существует")
         entry = VocabularyEntryModel(**data.model_dump())
         self._session.add(entry)
         self._session.commit()
         self._session.refresh(entry)
         return entry
 
-    def read(self, vocabulary_id: int) -> List[VocabularyEntryModel] | None:
-        result = self._session.execute(
-            select(VocabularyEntryModel.entry_id, Word.text, Translation.text)
-            .join(Word, VocabularyEntryModel.word_id == Word.word_id)
-            .join(
-                Translation,
-                VocabularyEntryModel.translation_id == Translation.translation_id,
-            )
-            .where(VocabularyEntryModel.vocabulary_id == vocabulary_id)
-        )
-        return [r for r in result.scalars().all()]
+    def update(
+        self, entry_id: int, data: VocabularyEntryUpdate
+    ) -> VocabularyEntryModel:
+        entry = self.get_entry_by_id(entry_id)
+        if not entry:
+            raise ValueError(f"Записи с id={entry_id} не существует")
+
+        word_repo = WordRepository(self._session)
+        translation_repo = TranslationRepository(self._session)
+        vocabulary_repo = VocabularyRepository(self._session)
+
+        if not word_repo.get_by_id(data.word_id):
+            raise ValueError(f"Слова с id={data.word_id} не существует")
+        if not translation_repo.get_by_id(data.translation_id):
+            raise ValueError(f"Перевода слова с id={data.translation_id} не существует")
+        if not vocabulary_repo.get_by_id(data.vocabulary_id):
+            raise ValueError(f"Словаря с id={data.vocabulary_id} не существует")
+
+        entry.word_id = data.word_id
+        entry.translation_id = data.translation_id
+        entry.vocabulary_id = data.vocabulary_id
+
+        self._session.commit()
+        self._session.refresh(entry)
+        return entry
+
+    def delete(self, entry_id: int) -> None:
+        result = self.get_entry_by_id(entry_id)
+        if not result:
+            raise ValueError(f"Записи с id={entry_id} не существует")
+        self._session.delete(result)
+        self._session.commit()
 
     def get_entry_by_id(self, entry_id: int) -> VocabularyEntryModel | None:
         return (
@@ -42,10 +75,3 @@ class VocabularyEntriesRepository:
             .scalars()
             .first()
         )
-
-    def delete(self, entry_id: int) -> None:
-        result = self.get_entry_by_id(entry_id)
-        if not result:
-            raise ValueError(f"Записи с id={entry_id} не существует")
-        self._session.delete(result)
-        self._session.commit()
