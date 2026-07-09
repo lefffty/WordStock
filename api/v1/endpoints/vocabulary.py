@@ -31,7 +31,9 @@ async def vocabularies_list(session: DatabaseDependency):
 @router.get(
     "/{vocabulary_id}", response_model=VocabularyDetail, status_code=status.HTTP_200_OK
 )
-async def vocabulary_detail(session: DatabaseDependency, vocabulary_id: int = Path(ge=1)):
+async def vocabulary_detail(
+    session: DatabaseDependency, vocabulary_id: int = Path(ge=1)
+):
     repo = VocabularyRepository(session)
     try:
         vocabulary = repo.get(vocabulary_id)
@@ -76,7 +78,9 @@ async def vocabulary_rename(
 
 
 @router.delete("/{vocabulary_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def vocabulary_delete(session: DatabaseDependency, vocabulary_id: int = Path(ge=1)):
+async def vocabulary_delete(
+    session: DatabaseDependency, vocabulary_id: int = Path(ge=1)
+):
     repo = VocabularyRepository(session)
     try:
         repo.delete(vocabulary_id)

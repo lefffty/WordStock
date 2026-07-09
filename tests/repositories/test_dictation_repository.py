@@ -84,7 +84,9 @@ def test_create_dictation_raises_value_error_if_there_is_no_vocabulary_entries(
         vocabulary_id=test_vocabulary_without_entries.vocabulary_id,
         n_correct=n_correct,
     )
-    expected_error_msg = f"Словарь с id={test_vocabulary_without_entries.vocabulary_id} пустой"
+    expected_error_msg = (
+        f"Словарь с id={test_vocabulary_without_entries.vocabulary_id} пустой"
+    )
 
     with pytest.raises(ValidationError, match=expected_error_msg):
         dictation_repo.create(data)
