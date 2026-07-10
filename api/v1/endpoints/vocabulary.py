@@ -3,6 +3,7 @@ import json
 from fastapi import APIRouter, HTTPException, status, Path, File, UploadFile
 
 from typing import List
+from os import path
 
 from api.dependencies import DatabaseDependency
 from repositories.vocabulary import VocabularyRepository
@@ -12,6 +13,7 @@ from schemas.vocabulary import (
     VocabularyCreate,
     VocabularyRename,
     VocabularyInitial,
+    VocabularyLoadReport,
     VocabularyImportReport,
 )
 from core.exceptions import NotFoundError, ValidationError
@@ -126,6 +128,51 @@ async def vocabulary_import(
     repo = VocabularyRepository(session)
     try:
         return repo.import_data(vocabulary_id, data)
+    except NotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        )
+
+
+@router.post(
+    "/load",
+    status_code=status.HTTP_201_CREATED,
+    response_model=VocabularyLoadReport,
+)
+async def vocabulary_load(
+    session: DatabaseDependency,
+    file: UploadFile = File(...),
+):
+    if file.content_type != "application/json":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Файл должен быть формата JSON",
+        )
+
+    try:
+        content = await file.read()
+        if not content:
+            raise ValueError("Файл пуст")
+        name = path.splitext(file.filename)[0]
+        voc_data = VocabularyCreate(name=name)
+        data = json.loads(content)
+        if not isinstance(data, list):
+            raise ValueError("Ожидается массив объектов")
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+    repo = VocabularyRepository(session)
+    try:
+        return repo.load(voc_data, data)
+    except ValidationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
     except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

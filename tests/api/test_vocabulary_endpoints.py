@@ -657,3 +657,228 @@ def test_vocabulary_import_with_empty_file_returns_400(test_vocabulary_without_e
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST, response.json()
     assert response.json() == expected_json
+
+
+def test_load_successful():
+    """
+    Тест успешного создания словаря и импорта данных из валидного JSON-файла.
+
+    Предусловия:
+        - Словаря с именем "Vocab" в базе данных нет.
+
+    Действие:
+        - Выполняется POST-запрос к /vocabulary/load с файлом Vocab.json,
+          содержащим массив из двух пар (word, translation).
+
+    Ожидаемый результат:
+        - HTTP-статус 201 Created.
+        - Тело ответа содержит vocabulary и report.
+        - vocabulary.name = "Vocab" (имя из имени файла).
+        - report.imported = 2, report.skipped = 0, report.errors = [].
+        - В словаре созданы две записи.
+    """
+    data = [
+        {"word": "embedded", "translation": "встроенный"},
+        {"word": "drag-and-drop", "translation": "перетаскивание"},
+    ]
+    file_content = json.dumps(data, ensure_ascii=False).encode()
+    file = io.BytesIO(file_content)
+    expected_json = {
+        "vocabulary": {"vocabulary_id": 1, "name": "Vocab"},
+        "report": {
+            "imported": 2,
+            "skipped": 0,
+            "errors": [],
+        },
+    }
+
+    response = client.post(
+        "/vocabulary/load",
+        files={"file": ("Vocab.json", file, "application/json")},
+    )
+    actual_json = response.json()
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert (
+        actual_json["vocabulary"]["vocabulary_id"]
+        == expected_json["vocabulary"]["vocabulary_id"]
+    )
+    assert actual_json["vocabulary"]["name"] == expected_json["vocabulary"]["name"]
+    assert actual_json["report"]["imported"] == expected_json["report"]["imported"]
+    assert actual_json["report"]["skipped"] == expected_json["report"]["skipped"]
+    assert actual_json["report"]["errors"] == expected_json["report"]["errors"]
+
+
+def test_load_empty_vocabulary_successful():
+    """
+    Тест успешного создания пустого словаря из JSON-файла с пустым массивом.
+
+    Предусловия:
+        - Словаря с именем "Vocab" в базе данных нет.
+
+    Действие:
+        - Выполняется POST-запрос к /vocabulary/load с файлом Vocab.json,
+          содержащим пустой массив [].
+
+    Ожидаемый результат:
+        - HTTP-статус 201 Created.
+        - Тело ответа содержит vocabulary и report.
+        - vocabulary.name = "Vocab" (имя из имени файла).
+        - report.imported = 0, report.skipped = 0, report.errors = [].
+        - Словарь создан, но не содержит записей.
+    """
+    data = []
+    file_content = json.dumps(data, ensure_ascii=False).encode()
+    file = io.BytesIO(file_content)
+    expected_json = {
+        "vocabulary": {"vocabulary_id": 1, "name": "Vocab"},
+        "report": {
+            "imported": 0,
+            "skipped": 0,
+            "errors": [],
+        },
+    }
+
+    response = client.post(
+        "/vocabulary/load",
+        files={"file": ("Vocab.json", file, "application/json")},
+    )
+    actual_json = response.json()
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert (
+        actual_json["vocabulary"]["vocabulary_id"]
+        == expected_json["vocabulary"]["vocabulary_id"]
+    )
+    assert actual_json["vocabulary"]["name"] == expected_json["vocabulary"]["name"]
+    assert actual_json["report"]["imported"] == expected_json["report"]["imported"]
+    assert actual_json["report"]["skipped"] == expected_json["report"]["skipped"]
+    assert actual_json["report"]["errors"] == expected_json["report"]["errors"]
+
+
+def test_load_with_invalid_content_type_returns_400():
+    """
+    Тест проверяет, что при загрузке файла с MIME-типом, отличным от application/json,
+    возвращается ошибка 400 Bad Request.
+
+    Предусловия:
+        - Файл с содержимым {} (неважно, т.к. проверка происходит до парсинга).
+
+    Действие:
+        - Выполняется POST-запрос с Content-Type = "application/txt".
+
+    Ожидаемый результат:
+        - HTTP-статус 400 Bad Request.
+        - Тело ответа содержит detail с сообщением о неверном формате файла.
+    """
+    data = [
+        {},
+    ]
+    file_content = json.dumps(data, ensure_ascii=False).encode()
+    file = io.BytesIO(file_content)
+    expected_error_msg = {"detail": "Файл должен быть формата JSON"}
+
+    response = client.post(
+        "/vocabulary/load",
+        files={"file": ("Vocab.json", file, "application/txt")},
+    )
+    actual_json = response.json()
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert actual_json == expected_error_msg
+
+
+def test_load_with_empty_file_returns_400():
+    """
+    Тест проверяет, что при отправке пустого файла возвращается ошибка 400 Bad Request.
+
+    Предусловия:
+        - Файл не содержит данных.
+
+    Действие:
+        - Выполняется POST-запрос с пустым файлом.
+
+    Ожидаемый результат:
+        - HTTP-статус 400 Bad Request.
+        - Тело ответа содержит detail с сообщением "Файл пуст".
+    """
+    data = b""
+    file = io.BytesIO(data)
+    expected_error_msg = {"detail": "Файл пуст"}
+
+    response = client.post(
+        "/vocabulary/load",
+        files={"file": ("Vocab.json", file, "application/json")},
+    )
+    actual_json = response.json()
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert actual_json == expected_error_msg
+
+
+def test_load_with_non_array_json_returns_400():
+    """
+    Тест проверяет, что если корневой элемент JSON не является массивом,
+    возвращается ошибка 400 Bad Request.
+
+    Предусловия:
+        - Файл содержит валидный JSON, но это объект, а не массив.
+
+    Действие:
+        - Выполняется POST-запрос с JSON-объектом {}.
+
+    Ожидаемый результат:
+        - HTTP-статус 400 Bad Request.
+        - Тело ответа содержит detail с сообщением "Ожидается массив объектов".
+    """
+    data = {}
+    file_content = json.dumps(data, ensure_ascii=False).encode()
+    file = io.BytesIO(file_content)
+    expected_error_msg = {"detail": "Ожидается массив объектов"}
+
+    response = client.post(
+        "/vocabulary/load",
+        files={"file": ("Vocab.json", file, "application/json")},
+    )
+    actual_json = response.json()
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert actual_json == expected_error_msg
+
+
+def test_load_with_existent_vocabulary_name_returns_400(
+    test_vocabulary_without_entries,
+):
+    """
+    Тест проверяет, что при попытке создать словарь с именем,
+    уже существующим в базе данных, возвращается ошибка 400 Bad Request.
+
+    Предусловия:
+        - В базе данных уже есть словарь с именем "vocabulary"
+          (фикстура test_vocabulary_without_entries).
+
+    Действие:
+        - Выполняется POST-запрос к /vocabulary/load с файлом vocabulary.json,
+          содержащим одну пару (word, translation).
+
+    Ожидаемый результат:
+        - HTTP-статус 400 Bad Request.
+        - Тело ответа содержит detail с сообщением о том,
+          что словарь с таким названием уже существует.
+    """
+    name = "vocabulary"
+    data = [{"word": "test", "translation": "test"}]
+    file_content = json.dumps(data, ensure_ascii=False).encode()
+    file = io.BytesIO(file_content)
+    expected_error_msg = {
+        "detail": f"Словарь с таким названием(<{name}>) уже существует"
+    }
+
+    response = client.post(
+        "/vocabulary/load",
+        files={"file": (f"{name}.json", file, "application/json")},
+    )
+    actual_json = response.json()
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert actual_json == expected_error_msg

@@ -757,11 +757,11 @@ def test_load_raises_error_on_duplicate_name(session, vocabulary_repo):
 
     voc_data = VocabularyCreate(name="Existing vocab")
     data = [{"word": "apple", "translation": "яблоко"}]
-    expected_error_msg = (
-        f"Словарь с таким названием(<{voc_data.name}>) уже существует"
-    )
+    expected_error_msg = f"Словарь с таким названием(<{voc_data.name}>) уже существует"
 
-    with pytest.raises(ValidationError, match=re.escape(expected_error_msg)) as exc_info:
+    with pytest.raises(
+        ValidationError, match=re.escape(expected_error_msg)
+    ) as exc_info:
         vocabulary_repo.load(voc_data, data)
 
 
