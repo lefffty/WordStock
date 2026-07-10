@@ -10,7 +10,9 @@ from repositories.translation import TranslationRepository
 router = APIRouter(prefix="/translations", tags=["translations"])
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", status_code=status.HTTP_201_CREATED, response_model=TranslationListItem
+)
 async def translation_create(data: TranslationCreate, session: DatabaseDependency):
     repo = TranslationRepository(session)
     translation = repo.create(data)

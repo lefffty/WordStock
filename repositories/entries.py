@@ -4,8 +4,11 @@ from sqlalchemy import select
 from repositories.translation import TranslationRepository
 from repositories.vocabulary import VocabularyRepository
 from repositories.word import WordRepository
+
 from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
+
 from models.entries import VocabularyEntry as VocabularyEntryModel
+
 from core.exceptions import (
     WordNotFoundError,
     TranslationNotFoundError,
@@ -104,3 +107,13 @@ class VocabularyEntriesRepository:
             .scalars()
             .first()
         )
+
+    def get_entry_by_components_ids(
+        self, word_id: int, translation_id: int, vocabulary_id: int
+    ) -> VocabularyEntryModel | None:
+        stmt = select(VocabularyEntryModel).where(
+            VocabularyEntryModel.word_id == word_id,
+            VocabularyEntryModel.translation_id == translation_id,
+            VocabularyEntryModel.vocabulary_id == vocabulary_id,
+        )
+        return self._session.execute(stmt).scalars().first()

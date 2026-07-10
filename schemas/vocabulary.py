@@ -33,8 +33,15 @@ class VocabularyList(BaseModel):
 
 
 class EntryItem(BaseModel):
+    entry_id: int
     word: str
     translation: str
+
+
+class DictationItem(BaseModel):
+    dictation_id: int
+    n_correct: int
+    passed_at: datetime
 
 
 class VocabularyDetail(BaseModel):
@@ -42,3 +49,4 @@ class VocabularyDetail(BaseModel):
     name: str
     created_at: datetime
     entries: List[EntryItem] = Field(default_factory=list)
+    dictations: List[DictationItem] = Field(default_factory=list)

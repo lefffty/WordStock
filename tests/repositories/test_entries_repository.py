@@ -391,3 +391,119 @@ def test_get_entries_count_returns_zero_for_vocabulary_without_entries(
     )
 
     assert actual_count == expected_count
+
+
+def test_get_entry_by_components_ids_is_successful(
+    entries_repo, test_vocabulary_with_entries
+):
+    """
+    Тест успешного получения записи (связи слово-перевод-словарь) по трём идентификаторам.
+
+    Предусловия:
+        - В базе данных создан словарь с id=1 и двумя записями (фикстура test_vocabulary_with_entries).
+        - Первая запись имеет word_id=1, translation_id=1, vocabulary_id=1, entry_id=1.
+
+    Действие:
+        - Вызывается метод get_entry_by_components_ids() с word_id=1, translation_id=1, vocabulary_id=1.
+
+    Ожидаемый результат:
+        - Возвращается объект записи с entry_id=1.
+        - Все переданные идентификаторы соответствуют полям возвращённой записи.
+    """
+    vocabulary_id = 1
+    word_id = 1
+    translation_id = 1
+    expected_entry_id = 1
+
+    entry = entries_repo.get_entry_by_components_ids(
+        word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
+    )
+
+    assert entry.entry_id == expected_entry_id
+
+
+def test_get_entry_by_components_ids_returns_none_if_there_is_no_such_vocabulary(
+    entries_repo, test_vocabulary_with_entries
+):
+    """
+    Тест проверяет, что метод get_entry_by_components_ids() возвращает None,
+    если передан несуществующий vocabulary_id.
+
+    Предусловия:
+        - В базе данных существует словарь с id=1 и записями (фикстура test_vocabulary_with_entries).
+        - Словаря с vocabulary_id=999 не существует.
+
+    Действие:
+        - Вызывается метод get_entry_by_components_ids() с vocabulary_id=999,
+          word_id=1, translation_id=1 (word_id и translation_id существуют).
+
+    Ожидаемый результат:
+        - Метод возвращает None, так как запись с таким vocabulary_id не найдена.
+    """
+    vocabulary_id = 999
+    word_id = 1
+    translation_id = 1
+
+    entry = entries_repo.get_entry_by_components_ids(
+        word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
+    )
+
+    assert entry is None
+
+
+def test_get_entry_by_components_ids_returns_none_if_there_is_no_such_word(
+    entries_repo, test_vocabulary_with_entries
+):
+    """
+    Тест проверяет, что метод get_entry_by_components_ids() возвращает None,
+    если передан несуществующий word_id.
+
+    Предусловия:
+        - В базе данных существует словарь с id=1 и записями (фикстура test_vocabulary_with_entries).
+        - Слова с word_id=999 не существует.
+
+    Действие:
+        - Вызывается метод get_entry_by_components_ids() с word_id=999,
+          translation_id=1, vocabulary_id=1 (translation_id и vocabulary_id существуют).
+
+    Ожидаемый результат:
+        - Метод возвращает None, так как запись с таким word_id не найдена.
+    """
+    vocabulary_id = 1
+    word_id = 999
+    translation_id = 1
+
+    entry = entries_repo.get_entry_by_components_ids(
+        word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
+    )
+
+    assert entry is None
+
+
+def test_get_entry_by_components_ids_returns_none_if_there_is_no_such_translation(
+    entries_repo, test_vocabulary_with_entries
+):
+    """
+    Тест проверяет, что метод get_entry_by_components_ids() возвращает None,
+    если передан несуществующий translation_id.
+
+    Предусловия:
+        - В базе данных существует словарь с id=1 и записями (фикстура test_vocabulary_with_entries).
+        - Перевода с translation_id=999 не существует.
+
+    Действие:
+        - Вызывается метод get_entry_by_components_ids() с translation_id=999,
+          word_id=1, vocabulary_id=1 (word_id и vocabulary_id существуют).
+
+    Ожидаемый результат:
+        - Метод возвращает None, так как запись с таким translation_id не найдена.
+    """
+    vocabulary_id = 1
+    word_id = 1
+    translation_id = 999
+
+    entry = entries_repo.get_entry_by_components_ids(
+        word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
+    )
+
+    assert entry is None
