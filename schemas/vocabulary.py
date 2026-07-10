@@ -50,3 +50,9 @@ class VocabularyDetail(BaseModel):
     created_at: datetime
     entries: List[EntryItem] = Field(default_factory=list)
     dictations: List[DictationItem] = Field(default_factory=list)
+
+
+class VocabularyImportReport(BaseModel):
+    imported: int
+    skipped: int
+    errors: List[str] = Field(default_factory=list)

@@ -168,7 +168,7 @@ class VocabularyRepository:
         self._session.refresh(vocabulary)
         return vocabulary
 
-    def import_data(self, vocabulary_id: int, data: list[dict]):
+    def import_data(self, vocabulary_id: int, data: list[dict]) -> dict:
         vocabulary = self.get_by_id(vocabulary_id)
 
         if not vocabulary:
@@ -235,4 +235,8 @@ class VocabularyRepository:
             except Exception as e:
                 errors.append(f"Строка {idx + 1}: ошибка создания записи: {str(e)}")
 
-        return imported, skipped, errors
+        return {
+            "imported": imported,
+            "skipped": skipped,
+            "errors": errors,
+        }

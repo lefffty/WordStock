@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException, status, Path
+import json
+
+from fastapi import APIRouter, HTTPException, status, Path, File, UploadFile
 
 from typing import List
 
@@ -10,6 +12,7 @@ from schemas.vocabulary import (
     VocabularyCreate,
     VocabularyRename,
     VocabularyInitial,
+    VocabularyImportReport,
 )
 from core.exceptions import NotFoundError, ValidationError
 
@@ -84,6 +87,45 @@ async def vocabulary_delete(
     repo = VocabularyRepository(session)
     try:
         repo.delete(vocabulary_id)
+    except NotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        )
+
+
+@router.post(
+    "/{vocabulary_id}/import",
+    status_code=status.HTTP_201_CREATED,
+    response_model=VocabularyImportReport,
+)
+async def vocabulary_import(
+    session: DatabaseDependency,
+    vocabulary_id: int = Path(ge=1),
+    file: UploadFile = File(...),
+):
+    if file.content_type != "application/json":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Файл должен быть формата JSON",
+        )
+
+    try:
+        content = await file.read()
+        if not content:
+            raise ValueError("Файл пуст")
+        data = json.loads(content)
+        if not isinstance(data, list):
+            raise ValueError("Ожидается массив объектов")
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+    repo = VocabularyRepository(session)
+    try:
+        return repo.import_data(vocabulary_id, data)
     except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -461,11 +461,11 @@ def test_import_data_successful_creates_new_entries(session, vocabulary_repo):
         {"word": "apple", "translation": "яблоко"},
         {"word": "bread", "translation": "хлеб"},
     ]
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, data)
 
-    assert imported == 2
-    assert skipped == 0
-    assert errors == []
+    assert report["imported"] == 2
+    assert report["skipped"] == 0
+    assert report["errors"] == []
 
     entries_repo = VocabularyEntriesRepository(session)
     entries_count = entries_repo.get_entries_count(vocab.vocabulary_id)
@@ -496,11 +496,11 @@ def test_import_data_skips_existing_entries(session, vocabulary_repo):
         {"word": "apple", "translation": "яблоко"},
         {"word": "bread", "translation": "хлеб"},
     ]
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, data)
 
-    assert imported == 1
-    assert skipped == 1
-    assert errors == []
+    assert report["imported"] == 1
+    assert report["skipped"] == 1
+    assert report["errors"] == []
 
 
 def test_import_data_handles_missing_word_or_translation(session, vocabulary_repo):
@@ -525,13 +525,13 @@ def test_import_data_handles_missing_word_or_translation(session, vocabulary_rep
         {"word": "apple"},
         {"word": "bread", "translation": "хлеб"},
     ]
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, data)
 
-    assert imported == 1
-    assert skipped == 0
-    assert len(errors) == 2
-    assert "Строка 1: отсутствует слово или перевод" in errors[0]
-    assert "Строка 2: отсутствует слово или перевод" in errors[1]
+    assert report["imported"] == 1
+    assert report["skipped"] == 0
+    assert len(report["errors"]) == 2
+    assert "Строка 1: отсутствует слово или перевод" in report["errors"][0]
+    assert "Строка 2: отсутствует слово или перевод" in report["errors"][1]
 
 
 def test_import_data_handles_error_creating_word(session, vocabulary_repo):
@@ -554,12 +554,12 @@ def test_import_data_handles_error_creating_word(session, vocabulary_repo):
     long_word = "a" * 101
     data = [{"word": long_word, "translation": "перевод"}]
 
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, data)
 
-    assert imported == 0
-    assert skipped == 0
-    assert len(errors) == 1
-    assert "ошибка создания слова" in errors[0].lower()
+    assert report["imported"] == 0
+    assert report["skipped"] == 0
+    assert len(report["errors"]) == 1
+    assert "ошибка создания слова" in report["errors"][0].lower()
 
 
 def test_import_data_handles_error_creating_translation(session, vocabulary_repo):
@@ -582,12 +582,12 @@ def test_import_data_handles_error_creating_translation(session, vocabulary_repo
     long_translation = "a" * 101
     data = [{"word": "слово", "translation": long_translation}]
 
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, data)
 
-    assert imported == 0
-    assert skipped == 0
-    assert len(errors) == 1
-    assert "ошибка создания перевода" in errors[0].lower()
+    assert report["imported"] == 0
+    assert report["skipped"] == 0
+    assert len(report["errors"]) == 1
+    assert "ошибка создания перевода" in report["errors"][0].lower()
 
 
 def test_import_data_handles_error_creating_entry_due_to_invalid_vocabulary(
@@ -631,11 +631,11 @@ def test_import_data_with_empty_list(session, vocabulary_repo):
         - errors = [].
     """
     vocab = create_vocabulary(session)
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, [])
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, [])
 
-    assert imported == 0
-    assert skipped == 0
-    assert errors == []
+    assert report["imported"] == 0
+    assert report["skipped"] == 0
+    assert report["errors"] == []
 
 
 def test_import_data_with_duplicate_pairs_in_same_file(session, vocabulary_repo):
@@ -658,11 +658,11 @@ def test_import_data_with_duplicate_pairs_in_same_file(session, vocabulary_repo)
         {"word": "apple", "translation": "яблоко"},
         {"word": "apple", "translation": "яблоко"},
     ]
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, data)
 
-    assert imported == 1
-    assert skipped == 1
-    assert errors == []
+    assert report["imported"] == 1
+    assert report["skipped"] == 1
+    assert report["errors"] == []
 
 
 def test_import_data_reuses_existing_words_and_translations(
@@ -689,10 +689,10 @@ def test_import_data_reuses_existing_words_and_translations(
     initial_translation_count = session.query(Translation).count()
 
     data = [{"word": "bla", "translation": "бла"}]
-    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+    report = vocabulary_repo.import_data(vocab.vocabulary_id, data)
 
-    assert imported == 1
-    assert skipped == 0
-    assert errors == []
+    assert report["imported"] == 1
+    assert report["skipped"] == 0
+    assert report["errors"] == []
     assert session.query(Word).count() == initial_word_count
     assert session.query(Translation).count() == initial_translation_count
