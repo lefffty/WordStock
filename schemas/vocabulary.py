@@ -56,3 +56,8 @@ class VocabularyImportReport(BaseModel):
     imported: int
     skipped: int
     errors: List[str] = Field(default_factory=list)
+
+
+class VocabularyLoadReport(BaseModel):
+    vocabulary: VocabularyInitial
+    report: VocabularyImportReport

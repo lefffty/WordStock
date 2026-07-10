@@ -696,3 +696,138 @@ def test_import_data_reuses_existing_words_and_translations(
     assert report["errors"] == []
     assert session.query(Word).count() == initial_word_count
     assert session.query(Translation).count() == initial_translation_count
+
+
+def test_load_successful(session, vocabulary_repo):
+    """
+    Тест успешного создания словаря и импорта данных через метод load().
+
+    Предусловия:
+        - Словаря с именем "New vocab" в базе нет.
+
+    Действие:
+        - Вызывается load() с валидными данными словаря и списком пар (word, translation).
+
+    Ожидаемый результат:
+        - Возвращается словарь с ключами vocabulary и report.
+        - Словарь содержит корректные поля (vocabulary_id, name).
+        - report содержит imported=1, skipped=0, errors=[].
+        - В словаре создана одна запись.
+    """
+    voc_data = VocabularyCreate(name="New vocab")
+    data = [{"word": "apple", "translation": "яблоко"}]
+
+    result = vocabulary_repo.load(voc_data, data)
+
+    assert "vocabulary" in result
+    assert "report" in result
+
+    vocabulary = result["vocabulary"]
+    assert vocabulary.vocabulary_id is not None
+    assert vocabulary.name == "New vocab"
+
+    report = result["report"]
+    assert report["imported"] == 1
+    assert report["skipped"] == 0
+    assert report["errors"] == []
+
+    # Проверяем, что запись действительно создана
+    from repositories.entries import VocabularyEntriesRepository
+
+    entries_repo = VocabularyEntriesRepository(session)
+    entries_count = entries_repo.get_entries_count(vocabulary.vocabulary_id)
+    assert entries_count == 1
+
+
+def test_load_raises_error_on_duplicate_name(session, vocabulary_repo):
+    """
+    Тест проверяет, что при попытке создать словарь с уже существующим именем
+    метод load() выбрасывает исключение (ValueError или кастомное).
+
+    Предусловия:
+        - В базе уже есть словарь с именем "Existing vocab".
+
+    Действие:
+        - Вызывается load() с тем же именем.
+
+    Ожидаемый результат:
+        - Выбрасывается исключение (ValueError) с сообщением о дублировании.
+    """
+    create_vocabulary(session, name="Existing vocab")
+
+    voc_data = VocabularyCreate(name="Existing vocab")
+    data = [{"word": "apple", "translation": "яблоко"}]
+    expected_error_msg = (
+        f"Словарь с таким названием(<{voc_data.name}>) уже существует"
+    )
+
+    with pytest.raises(ValidationError, match=re.escape(expected_error_msg)) as exc_info:
+        vocabulary_repo.load(voc_data, data)
+
+
+def test_load_handles_import_errors_gracefully(session, vocabulary_repo):
+    """
+    Тест проверяет, что при ошибках в импортируемых данных (отсутствие слова или перевода)
+    словарь всё равно создаётся, а ошибки возвращаются в отчёте.
+
+    Предусловия:
+        - Словаря с именем "Vocab with errors" нет.
+
+    Действие:
+        - Вызывается load() с данными, содержащими некорректную пару (без слова).
+
+    Ожидаемый результат:
+        - Словарь создаётся успешно.
+        - Отчёт содержит imported=0, skipped=0, errors с сообщением об ошибке.
+    """
+    voc_data = VocabularyCreate(name="Vocab with errors")
+    data = [
+        {"translation": "яблоко"},  # нет слова
+        {"word": "apple", "translation": "яблоко"},  # корректная
+    ]
+
+    result = vocabulary_repo.load(voc_data, data)
+
+    vocabulary = result["vocabulary"]
+    assert vocabulary.name == "Vocab with errors"
+
+    report = result["report"]
+    assert report["imported"] == 1
+    assert report["skipped"] == 0
+    assert len(report["errors"]) == 1
+    assert "Строка 1: отсутствует слово или перевод" in report["errors"][0]
+
+
+def test_load_with_empty_data(session, vocabulary_repo):
+    """
+    Тест проверяет, что при передаче пустого списка данных словарь создаётся,
+    а отчёт показывает 0 импортированных записей.
+
+    Предусловия:
+        - Словаря с именем "Empty vocab" нет.
+
+    Действие:
+        - Вызывается load() с пустым списком.
+
+    Ожидаемый результат:
+        - Словарь создан.
+        - report содержит imported=0, skipped=0, errors=[].
+    """
+    voc_data = VocabularyCreate(name="Empty vocab")
+    data = []
+
+    result = vocabulary_repo.load(voc_data, data)
+
+    vocabulary = result["vocabulary"]
+    assert vocabulary.name == "Empty vocab"
+
+    report = result["report"]
+    assert report["imported"] == 0
+    assert report["skipped"] == 0
+    assert report["errors"] == []
+
+    from repositories.entries import VocabularyEntriesRepository
+
+    entries_repo = VocabularyEntriesRepository(session)
+    entries_count = entries_repo.get_entries_count(vocabulary.vocabulary_id)
+    assert entries_count == 0

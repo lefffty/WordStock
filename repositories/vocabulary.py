@@ -24,12 +24,6 @@ class VocabularyRepository:
     def __init__(self, session: Session):
         self._session = session
 
-    def get_by_id(self, vocabulary_id: int) -> VocabularyModel | None:
-        stmt = select(
-            VocabularyModel.vocabulary_id,
-        ).where(VocabularyModel.vocabulary_id == vocabulary_id)
-        return self._session.execute(stmt).scalar()
-
     def get_vocabularies_names(self):
         result = self._session.execute(
             select(VocabularyModel).order_by(VocabularyModel.vocabulary_id)
@@ -239,4 +233,12 @@ class VocabularyRepository:
             "imported": imported,
             "skipped": skipped,
             "errors": errors,
+        }
+
+    def load(self, voc_data: VocabularyCreateSchema, data: list[dict]):
+        vocabulary = self.create(voc_data)
+        report = self.import_data(vocabulary_id=vocabulary.vocabulary_id, data=data)
+        return {
+            "vocabulary": vocabulary,
+            "report": report,
         }
