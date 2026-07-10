@@ -3,16 +3,21 @@ from sqlalchemy import select, Sequence, func
 
 from typing import Any
 
+from schemas.entries import VocabularyEntryCreate
+from schemas.translation import TranslationCreate
 from schemas.vocabulary import VocabularyCreate as VocabularyCreateSchema
+
 from models.vocabulary import Vocabulary as VocabularyModel
 from models.entries import VocabularyEntry as VocabularyEntryModel
 from models.translation import Translation as TranslationModel
 from models.word import Word as WordModel
 from models.dictation import Dictation as DictationModel
+
 from core.exceptions import (
     VocabularyNotFoundError,
     VocabularyNameNotUniqueError,
 )
+from schemas.word import WordCreate
 
 
 class VocabularyRepository:
@@ -81,6 +86,7 @@ class VocabularyRepository:
                 VocabularyModel.vocabulary_id,
                 VocabularyModel.name,
                 VocabularyModel.created_at,
+                VocabularyEntryModel.entry_id,
                 WordModel.text.label("word"),
                 TranslationModel.text.label("translation"),
             )
@@ -116,7 +122,11 @@ class VocabularyRepository:
             "name": entries_rows[0]["name"],
             "created_at": entries_rows[0]["created_at"],
             "entries": [
-                {"word": r["word"], "translation": r["translation"]}
+                {
+                    "entry_id": r["entry_id"],
+                    "word": r["word"],
+                    "translation": r["translation"],
+                }
                 for r in entries_rows
             ],
             "dictations": [
@@ -157,3 +167,72 @@ class VocabularyRepository:
         self._session.commit()
         self._session.refresh(vocabulary)
         return vocabulary
+
+    def import_data(self, vocabulary_id: int, data: list[dict]):
+        vocabulary = self.get_by_id(vocabulary_id)
+
+        if not vocabulary:
+            raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
+
+        from repositories.word import WordRepository
+        from repositories.translation import TranslationRepository
+        from repositories.entries import VocabularyEntriesRepository
+
+        imported = 0
+        skipped = 0
+        errors = []
+
+        word_repo = WordRepository(self._session)
+        translation_repo = TranslationRepository(self._session)
+        entries_repo = VocabularyEntriesRepository(self._session)
+
+        for idx, item in enumerate(data):
+            word_text = item.get("word")
+            translation_text = item.get("translation")
+            if not (word_text and translation_text):
+                errors.append(f"Строка {idx + 1}: отсутствует слово или перевод")
+                continue
+
+            word = word_repo.get_by_text(word_text)
+            if not word:
+                try:
+                    word = word_repo.create(WordCreate(text=word_text))
+                except Exception as e:
+                    errors.append(
+                        f"Строка {idx + 1}: ошибка создания слова '{word_text}': {str(e)}"
+                    )
+                    continue
+
+            translation = translation_repo.get_by_text(translation_text)
+            if not translation:
+                try:
+                    translation = translation_repo.create(
+                        TranslationCreate(text=translation_text)
+                    )
+                except Exception as e:
+                    errors.append(
+                        f"Строка {idx + 1}: ошибка создания перевода '{translation_text}': {str(e)}"
+                    )
+                    continue
+
+            entry = entries_repo.get_entry_by_components_ids(
+                word_id=word.word_id,
+                translation_id=translation.translation_id,
+                vocabulary_id=vocabulary_id,
+            )
+            if entry:
+                skipped += 1
+                continue
+
+            try:
+                data = VocabularyEntryCreate(
+                    word_id=word.word_id,
+                    vocabulary_id=vocabulary_id,
+                    translation_id=translation.translation_id,
+                )
+                entries_repo.create(data)
+                imported += 1
+            except Exception as e:
+                errors.append(f"Строка {idx + 1}: ошибка создания записи: {str(e)}")
+
+        return imported, skipped, errors

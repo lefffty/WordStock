@@ -1,10 +1,20 @@
-import pytest
 import re
+import pytest
 
 from tests.conftest import test_vocabulary_with_entries, test_vocabulary_without_entries
+from tests.factories.factories import (
+    create_vocabulary,
+    create_entry,
+    create_word,
+    create_translation,
+)
+
+from repositories.entries import VocabularyEntriesRepository
 
 from schemas.vocabulary import VocabularyCreate
 
+from models.word import Word
+from models.translation import Translation
 from models.dictation import Dictation
 from models.entries import VocabularyEntry
 from models.vocabulary import Vocabulary
@@ -277,10 +287,12 @@ def test_get_vocabulary(vocabulary_repo, test_vocabulary_with_entries) -> dict |
         "name": "vocab",
         "entries": [
             {
+                "entry_id": 1,
                 "word": "blabla",
                 "translation": "блабла",
             },
             {
+                "entry_id": 2,
                 "word": "bla",
                 "translation": "бла",
             },
@@ -426,3 +438,261 @@ def test_get_by_id_returns_none(vocabulary_repo):
     actual_vocabulary = vocabulary_repo.get_by_id(1)
 
     assert actual_vocabulary is None
+
+
+def test_import_data_successful_creates_new_entries(session, vocabulary_repo):
+    """
+    Тест успешного импорта новых пар слов и переводов в словарь.
+
+    Предусловия:
+        - Создан словарь с vocabulary_id=1.
+
+    Действие:
+        - Вызывается import_data() с массивом из двух пар (word, translation).
+
+    Ожидаемый результат:
+        - imported = 2 (обе пары добавлены).
+        - skipped = 0.
+        - errors = [].
+        - В словаре появилось две записи.
+    """
+    vocab = create_vocabulary(session)
+    data = [
+        {"word": "apple", "translation": "яблоко"},
+        {"word": "bread", "translation": "хлеб"},
+    ]
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+
+    assert imported == 2
+    assert skipped == 0
+    assert errors == []
+
+    entries_repo = VocabularyEntriesRepository(session)
+    entries_count = entries_repo.get_entries_count(vocab.vocabulary_id)
+    assert entries_count == 2
+
+
+def test_import_data_skips_existing_entries(session, vocabulary_repo):
+    """
+    Тест, что существующие в словаре пары пропускаются при импорте.
+
+    Предусловия:
+        - Создан словарь и в нём уже есть запись (apple -> яблоко).
+
+    Действие:
+        - Импортируем ту же пару + новую пару (bread -> хлеб).
+
+    Ожидаемый результат:
+        - imported = 1 (только новая пара добавлена).
+        - skipped = 1 (существующая пара пропущена).
+        - errors = [].
+    """
+    vocab = create_vocabulary(session)
+    word = create_word(session, text="apple")
+    translation = create_translation(session, text="яблоко")
+    create_entry(session, vocabulary=vocab, word=word, translation=translation)
+
+    data = [
+        {"word": "apple", "translation": "яблоко"},
+        {"word": "bread", "translation": "хлеб"},
+    ]
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+
+    assert imported == 1
+    assert skipped == 1
+    assert errors == []
+
+
+def test_import_data_handles_missing_word_or_translation(session, vocabulary_repo):
+    """
+    Тест обработки некорректных данных: отсутствует слово или перевод.
+
+    Предусловия:
+        - Создан словарь.
+
+    Действие:
+        - Импортируем массив, где у одного объекта нет ключа "word",
+          у другого нет "translation", третий полностью корректный.
+
+    Ожидаемый результат:
+        - imported = 1 (только корректная пара добавлена).
+        - skipped = 0.
+        - errors содержит два сообщения об ошибках.
+    """
+    vocab = create_vocabulary(session)
+    data = [
+        {"translation": "яблоко"},
+        {"word": "apple"},
+        {"word": "bread", "translation": "хлеб"},
+    ]
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+
+    assert imported == 1
+    assert skipped == 0
+    assert len(errors) == 2
+    assert "Строка 1: отсутствует слово или перевод" in errors[0]
+    assert "Строка 2: отсутствует слово или перевод" in errors[1]
+
+
+def test_import_data_handles_error_creating_word(session, vocabulary_repo):
+    """
+    Тест обработки ошибки при создании нового слова (например, слишком длинное слово).
+
+    Предусловия:
+        - Создан словарь.
+        - В БД есть ограничение длины для поля text (например, 20 символов).
+
+    Действие:
+        - Импортируем слово длиной 100 символов.
+
+    Ожидаемый результат:
+        - imported = 0.
+        - skipped = 0.
+        - errors содержит сообщение об ошибке создания слова.
+    """
+    vocab = create_vocabulary(session)
+    long_word = "a" * 101
+    data = [{"word": long_word, "translation": "перевод"}]
+
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+
+    assert imported == 0
+    assert skipped == 0
+    assert len(errors) == 1
+    assert "ошибка создания слова" in errors[0].lower()
+
+
+def test_import_data_handles_error_creating_translation(session, vocabulary_repo):
+    """
+    Тест обработки ошибки при создании нового перевода (например, слишком длинный перевод).
+
+    Предусловия:
+        - Создан словарь.
+        - В БД есть ограничение длины для поля text.
+
+    Действие:
+        - Импортируем перевод длиной 100 символов.
+
+    Ожидаемый результат:
+        - imported = 0.
+        - skipped = 0.
+        - errors содержит сообщение об ошибке создания перевода.
+    """
+    vocab = create_vocabulary(session)
+    long_translation = "a" * 101
+    data = [{"word": "слово", "translation": long_translation}]
+
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+
+    assert imported == 0
+    assert skipped == 0
+    assert len(errors) == 1
+    assert "ошибка создания перевода" in errors[0].lower()
+
+
+def test_import_data_handles_error_creating_entry_due_to_invalid_vocabulary(
+    session, vocabulary_repo
+):
+    """
+    Тест обработки ошибки при создании записи из-за несуществующего словаря.
+
+    Предусловия:
+        - Словаря с переданным vocabulary_id не существует.
+
+    Действие:
+        - Вызывается import_data() с несуществующим vocabulary_id.
+
+    Ожидаемый результат:
+        - imported = 0.
+        - skipped = 0.
+        - errors содержит сообщение об ошибке создания записи (нарушение внешнего ключа).
+    """
+    invalid_vocabulary_id = 9999
+    data = [{"word": "apple", "translation": "яблоко"}]
+    expected_error_msg = f"Словаря с id={invalid_vocabulary_id} не существует"
+
+    with pytest.raises(NotFoundError, match=expected_error_msg):
+        vocabulary_repo.import_data(invalid_vocabulary_id, data)
+
+
+def test_import_data_with_empty_list(session, vocabulary_repo):
+    """
+    Тест импорта пустого списка данных.
+
+    Предусловия:
+        - Создан словарь.
+
+    Действие:
+        - Вызывается import_data() с пустым массивом.
+
+    Ожидаемый результат:
+        - imported = 0.
+        - skipped = 0.
+        - errors = [].
+    """
+    vocab = create_vocabulary(session)
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, [])
+
+    assert imported == 0
+    assert skipped == 0
+    assert errors == []
+
+
+def test_import_data_with_duplicate_pairs_in_same_file(session, vocabulary_repo):
+    """
+    Тест обработки дублирующихся пар внутри одного импортируемого файла.
+
+    Предусловия:
+        - Создан словарь.
+
+    Действие:
+        - Импортируем массив, где одна и та же пара встречается дважды.
+
+    Ожидаемый результат:
+        - imported = 1 (только первое вхождение создаёт запись).
+        - skipped = 1 (второе вхождение пропускается).
+        - errors = [].
+    """
+    vocab = create_vocabulary(session)
+    data = [
+        {"word": "apple", "translation": "яблоко"},
+        {"word": "apple", "translation": "яблоко"},
+    ]
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+
+    assert imported == 1
+    assert skipped == 1
+    assert errors == []
+
+
+def test_import_data_reuses_existing_words_and_translations(
+    session, vocabulary_repo, test_vocabulary_with_entries
+):
+    """
+    Тест, что существующие в глобальной таблице слова и переводы переиспользуются,
+    а не создаются заново при импорте.
+
+    Предусловия:
+        - Созданы слово "apple" и перевод "яблоко" (глобально, без привязки к словарю).
+
+    Действие:
+        - Импортируем пару "apple" -> "яблоко" в новый словарь.
+
+    Ожидаемый результат:
+        - imported = 1 (запись создана).
+        - skipped = 0.
+        - В БД не появляются дубликаты слова и перевода (количество записей в word и translation не увеличивается).
+    """
+    vocab = create_vocabulary(session)
+
+    initial_word_count = session.query(Word).count()
+    initial_translation_count = session.query(Translation).count()
+
+    data = [{"word": "bla", "translation": "бла"}]
+    imported, skipped, errors = vocabulary_repo.import_data(vocab.vocabulary_id, data)
+
+    assert imported == 1
+    assert skipped == 0
+    assert errors == []
+    assert session.query(Word).count() == initial_word_count
+    assert session.query(Translation).count() == initial_translation_count

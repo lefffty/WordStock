@@ -27,10 +27,13 @@ def create_translation(session, text="translation"):
     return translation
 
 
-def create_entry(session):
-    vocabulary = create_vocabulary(session)
-    word = create_word(session)
-    translation = create_translation(session)
+def create_entry(session, vocabulary=None, word=None, translation=None):
+    if vocabulary is None:
+        vocabulary = create_vocabulary(session)
+    if word is None:
+        word = create_word(session)
+    if translation is None:
+        translation = create_translation(session)
 
     entry = VocabularyEntry(
         vocabulary_id=vocabulary.vocabulary_id,

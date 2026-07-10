@@ -146,8 +146,8 @@ def test_vocabulary_detail_returns_instance_with_entries(test_vocabulary_with_en
         "name": "vocab",
         "vocabulary_id": 1,
         "entries": [
-            {"word": "blabla", "translation": "блабла"},
-            {"word": "bla", "translation": "бла"},
+            {"entry_id": 1, "word": "blabla", "translation": "блабла"},
+            {"entry_id": 2, "word": "bla", "translation": "бла"},
         ],
     }
     vocabulary_id = 1
