@@ -1,0 +1,124 @@
+/* Сбросы */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f0f2f5;
+  min-height: 100vh;
+  display: block;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Основной контейнер */
+.main-content {
+  padding: 20px 60px;
+  max-width: 1200px;
+  position: relative;
+  min-height: 80vh;
+  width: 100%;
+  margin: 50px auto;
+  background: white;
+  border-radius: 16px;
+  overflow-y: visible;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+}
+
+/* Страницы (переключение) */
+.page {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Общие кнопки */
+.btn-submit {
+  background: #2ecc71;
+  color: white;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-submit:hover { background: #27ae60; }
+
+.btn-cancel {
+  background: #e74c3c;
+  color: white;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-cancel:hover { background: #c0392b; }
+
+.btn-submit.small, .btn-cancel.small {
+  padding: 6px 16px;
+  font-size: 14px;
+  border-radius: 6px;
+}
+
+/* Общие элементы форм */
+.form-group { margin-bottom: 20px; }
+.form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+  color: #2c3e50;
+}
+.form-group input[type="text"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.form-group input[type="text"]:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+}
+.form-actions { display: flex; gap: 10px; }
+
+/* Общий контейнер для форм */
+.add-form-wrapper {
+  max-width: 400px;
+  margin: 0 auto;
+  text-align: left;
+  padding: 20px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+}
+.add-form-wrapper h2 {
+  margin-top: 0;
+  color: #2c3e50;
+}
+
+#page-home {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 600px;
+  text-align: center;
+}
+
+#page-home h1 {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+}
+
+#page-home p {
+  font-size: 1.2rem;
+  color: #7f8c8d;
+}

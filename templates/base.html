@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}WordStock{% endblock %}</title>
+
+    <!-- Подключение шрифтов и иконок -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <!-- Основные стили -->
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/base.css') }}?v={{ timestamp }}" />
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/menu.css') }}?v={{ timestamp }}" />
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/vocabulary.css') }}?v={{ timestamp }}" />
+
+    <!-- Блок для дополнительных CSS (переопределяется в дочерних шаблонах) -->
+    {% block extra_css %}
+    {% endblock %}
+  </head>
+  <body>
+
+    <!-- ===== Кнопка-гамбургер (открытие панели) ===== -->
+    <div class="menu-toggle" id="menuToggle">
+      <i class="fas fa-bars"></i>
+    </div>
+
+    <!-- ===== Затемнение (overlay) ===== -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- ===== Боковая панель (sidebar) ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2><i class="fas fa-stream" style="margin-right: 10px;"></i> Меню</h2>
+        <span class="close-btn" id="closeSidebar"><i class="fas fa-times"></i></span>
+      </div>
+      <nav>
+        <ul>
+          <li class="active" data-page="home"><i class="fas fa-home"></i> Главная</li>
+          <li data-page="dictionaries"><i class="fas fa-book"></i> Список словарей</li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- ===== Основной контент ===== -->
+    <div class="main-content">
+      {% block content %}
+      {% endblock %}
+    </div>
+
+    <!-- ===== Подключение основного JavaScript ===== -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ url_for('static', path='/js/menu.js') }}?v={{ timestamp }}"></script>
+    <script src="{{ url_for('static', path='/js/vocabulary.js') }}?v={{ timestamp }}"></script>
+    <script src="{{ url_for('static', path='/js/entries.js') }}?v={{ timestamp }}"></script>
+
+    <!-- Блок для дополнительных скриптов (переопределяется в дочерних шаблонах) -->
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>
