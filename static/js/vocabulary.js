@@ -195,7 +195,10 @@ async function showVocabularyDetail(data) {
   let html = `<div class="detail-wrapper">`;
 
   html += `
-    <h1 id="vocab-title" onclick="editTitle()">Словарь: ${data.name}</h1>
+  <h1 id="vocab-title"><span id="vocab-name" onclick="editTitle(event)">${data.name}</span></h1>
+  `;
+
+  html += `
     <p><strong>Создан:</strong> ${new Date(data.created_at).toLocaleString('ru-RU')}</p>
     <p><strong>Количество слов:</strong> ${data.entries ? data.entries.length : 0}</p>
   `;
@@ -288,22 +291,18 @@ async function showVocabularyDetail(data) {
   }
 }
 
-function editTitle() {
-  const titleEl = document.getElementById('vocab-title');
-  if (titleEl.querySelector('input')) return;
+function editTitle(event) {
+  const nameSpan = document.getElementById('vocab-name');
+  // Если уже есть инпут, не создаём новый
+  if (nameSpan.querySelector('input')) return;
 
-  const currentName = titleEl.textContent.replace('Словарь: ', '');
-  // Очищаем содержимое, но сохраняем текст «Словарь: »
-  titleEl.innerHTML = '';
-  const prefix = document.createTextNode('Словарь: ');
-  titleEl.appendChild(prefix);
-
+  const currentName = nameSpan.textContent;
   const input = document.createElement('input');
   input.type = 'text';
   input.value = currentName;
   input.className = 'title-input';
-  titleEl.appendChild(input);
-
+  nameSpan.innerHTML = '';
+  nameSpan.appendChild(input);
   input.focus();
   input.select();
 
@@ -318,21 +317,18 @@ function editTitle() {
       input.blur();
     } else if (e.key === 'Escape') {
       // Отмена – восстановить исходное название
-      titleEl.innerHTML = `Словарь: ${currentName}`;
-      titleEl.onclick = editTitle;
+      nameSpan.textContent = currentName;
     }
   });
 }
 
 async function saveTitle(newName) {
-  const titleEl = document.getElementById('vocab-title');
-  const oldName = titleEl.textContent.replace('Словарь: ', '');
+  const nameSpan = document.getElementById('vocab-name');
+  const oldName = nameSpan.textContent;
   const trimmedName = newName.trim();
 
   if (!trimmedName || trimmedName === oldName) {
-    // Если имя не изменилось или пустое, восстанавливаем
-    titleEl.innerHTML = `Словарь: ${oldName}`;
-    titleEl.onclick = editTitle;
+    nameSpan.textContent = oldName;
     return;
   }
 
@@ -348,14 +344,11 @@ async function saveTitle(newName) {
       throw new Error(errData.detail || 'Ошибка обновления');
     }
 
-    // Успешно – обновляем заголовок
-    titleEl.innerHTML = `Словарь: ${trimmedName}`;
-    titleEl.onclick = editTitle;
+    // Успешно – обновляем span
+    nameSpan.textContent = trimmedName;
   } catch (error) {
     alert('Ошибка: ' + error.message);
-    // Восстанавливаем старое имя
-    titleEl.innerHTML = `Словарь: ${oldName}`;
-    titleEl.onclick = editTitle;
+    nameSpan.textContent = oldName;
   }
 }
 

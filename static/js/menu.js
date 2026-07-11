@@ -24,7 +24,11 @@ function showPage(pageId) {
   pages.forEach(p => p.style.display = 'none');
   const target = document.getElementById('page-' + pageId);
   if (target) {
-    target.style.display = 'block';
+    if (pageId === 'home') {
+      target.style.display = 'flex';
+    } else {
+      target.style.display = 'block';
+    }
   }
 }
 

@@ -1,12 +1,11 @@
-import json
-
 from fastapi import APIRouter, HTTPException, status, Path, File, UploadFile
 
 from typing import List
-from os import path
 
 from api.dependencies import DatabaseDependency
+
 from repositories.vocabulary import VocabularyRepository
+
 from schemas.vocabulary import (
     VocabularyList,
     VocabularyDetail,
@@ -16,7 +15,9 @@ from schemas.vocabulary import (
     VocabularyLoadReport,
     VocabularyImportReport,
 )
+
 from core.exceptions import NotFoundError, ValidationError
+from core.utils import parse_json_upload
 
 router = APIRouter(
     prefix="/vocabulary",
@@ -45,7 +46,7 @@ async def vocabulary_detail(
     except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Словаря с id={vocabulary_id} не существует",
+            detail=str(e),
         )
     return vocabulary
 
@@ -106,24 +107,7 @@ async def vocabulary_import(
     vocabulary_id: int = Path(ge=1),
     file: UploadFile = File(...),
 ):
-    if file.content_type != "application/json":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Файл должен быть формата JSON",
-        )
-
-    try:
-        content = await file.read()
-        if not content:
-            raise ValueError("Файл пуст")
-        data = json.loads(content)
-        if not isinstance(data, list):
-            raise ValueError("Ожидается массив объектов")
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        )
+    data = await parse_json_upload(file)
 
     repo = VocabularyRepository(session)
     try:
@@ -144,26 +128,10 @@ async def vocabulary_load(
     session: DatabaseDependency,
     file: UploadFile = File(...),
 ):
-    if file.content_type != "application/json":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Файл должен быть формата JSON",
-        )
+    data = await parse_json_upload(file)
 
-    try:
-        content = await file.read()
-        if not content:
-            raise ValueError("Файл пуст")
-        name = path.splitext(file.filename)[0]
-        voc_data = VocabularyCreate(name=name)
-        data = json.loads(content)
-        if not isinstance(data, list):
-            raise ValueError("Ожидается массив объектов")
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        )
+    name = file.filename.split(".")[0] if file.filename else "imported"
+    voc_data = VocabularyCreate(name=name)
 
     repo = VocabularyRepository(session)
     try:

@@ -20,7 +20,7 @@ class Vocabulary(Base):
     name = Column(
         String(settings.VOCABULARY_NAME_MAX_LENGTH), unique=True, nullable=False
     )
-    created_at = Column(DateTime, default=datetime.now(), nullable=False)
+    created_at = Column(DateTime, default=datetime.now, nullable=False)
 
     dictations = relationship(
         "Dictation", back_populates="vocabulary", cascade="all, delete-orphan"

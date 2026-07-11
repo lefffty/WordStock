@@ -157,10 +157,17 @@
 }
 
 #vocab-title {
-  cursor: pointer;
   transition: color 0.2s;
 }
 #vocab-title:hover { color: #3498db; }
+
+#vocab-name {
+  cursor: pointer;
+  transition: color 0.2s;
+}
+#vocab-name:hover {
+  color: #3498db;
+}
 
 /* Записи (entries) внутри словаря */
 .entries-section { margin: 20px 0; }
