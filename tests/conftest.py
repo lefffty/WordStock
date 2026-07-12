@@ -1,3 +1,7 @@
+import os
+import threading
+
+import uvicorn
 from typing import Any, Generator
 
 from sqlalchemy.orm import sessionmaker, Session
@@ -60,6 +64,33 @@ def session() -> Generator[Session, Any, None]:
             conn.execute(text(f"DELETE FROM {table.name}"))
         conn.execute(text("PRAGMA foreign_keys=ON"))
         conn.commit()
+
+
+@pytest.fixture(scope="function")
+def test_server():
+    os.environ["DATABASE_URI"] = "sqlite:///:memory:"
+
+    from main import app
+
+    def run_server():
+        uvicorn.run(app, host="127.0.0.1", port=8000)
+
+    thread = threading.Thread(target=run_server, daemon=True)
+    thread.start()
+
+    for _ in range(30):
+        try:
+            import requests
+            response = requests.get("http://127.0.0.1:8000/")
+            if response.status_code == 200:
+                break
+        except requests.ConnectionError:
+            pass
+        time.sleep(0.5)
+    else:
+        raise RuntimeError("Тестовый сервер не запустился")
+
+    yield
 
 
 @pytest.fixture(scope="session", autouse=True)

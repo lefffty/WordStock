@@ -194,10 +194,12 @@ async def test_navigation_to_dictionaries():
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=False)
         page = await browser.new_page()
-        await page.set_viewport_size({
-            "width": 1920,
-            "height": 1080,
-        })
+        await page.set_viewport_size(
+            {
+                "width": 1920,
+                "height": 1080,
+            }
+        )
         await page.goto("http://127.0.0.1:8000/")
 
         menu_toggle = page.locator(".menu-toggle")
@@ -206,7 +208,9 @@ async def test_navigation_to_dictionaries():
         dict_menu = page.locator("[data-page='dictionaries']")
 
         await menu_toggle.click(force=True)
-        await expect(page.locator(".sidebar")).to_have_class(re.compile(r"\bopen\b"), timeout=5000)
+        await expect(page.locator(".sidebar")).to_have_class(
+            re.compile(r"\bopen\b"), timeout=5000
+        )
 
         await dict_menu.scroll_into_view_if_needed()
         await dict_menu.click(force=True)
