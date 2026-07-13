@@ -81,6 +81,7 @@ def test_server():
     for _ in range(30):
         try:
             import requests
+
             response = requests.get("http://127.0.0.1:8000/")
             if response.status_code == 200:
                 break

@@ -59,8 +59,7 @@ async def test_load_new_vocabulary_button_is_displayed(dictionary_page):
 @pytest.mark.asyncio
 async def test_vocabularies_cards_are_displayed(dictionary_page):
     response = await dictionary_page.request.post(
-        "http://127.0.0.1:8000/vocabulary",
-        data={"name": "test vocabulary"}
+        "http://127.0.0.1:8000/vocabulary", data={"name": "test vocabulary"}
     )
     assert response.ok, "Failed to create vocabulary"
 
@@ -69,9 +68,7 @@ async def test_vocabularies_cards_are_displayed(dictionary_page):
     await menu_toggle.click(force=True)
 
     await dictionary_page.wait_for_selector(
-        '.sidebar.open',
-        state='visible',
-        timeout=5000
+        ".sidebar.open", state="visible", timeout=5000
     )
 
     dict_menu = dictionary_page.locator("[data-page='dictionaries']")
@@ -79,9 +76,7 @@ async def test_vocabularies_cards_are_displayed(dictionary_page):
     await dict_menu.click(force=True)
 
     await dictionary_page.wait_for_selector(
-        ".vocabulary-card",
-        state="visible",
-        timeout=10000
+        ".vocabulary-card", state="visible", timeout=10000
     )
 
     first_card = dictionary_page.locator(".vocabulary-card").first
@@ -90,5 +85,7 @@ async def test_vocabularies_cards_are_displayed(dictionary_page):
 
 @pytest.mark.asyncio
 async def test_empty_vocabularies_list_message_is_displayed(dictionary_page):
-    empty_message = dictionary_page.locator("text=У вас пока нет словарей. Создайте первый!")
+    empty_message = dictionary_page.locator(
+        "text=У вас пока нет словарей. Создайте первый!"
+    )
     await expect(empty_message).to_be_visible(timeout=5000)
