@@ -247,7 +247,7 @@ def dictionaries_page(test_server):
                 "name": "test vocabulary",
             },
         )
-        assert response.ok, "не удалось создать словарь без записей"
+        assert response.ok, "Не удалось создать словарь без записей"
 
         response = page.request.post(
             "http://127.0.0.1:8000/vocabulary",
@@ -255,19 +255,19 @@ def dictionaries_page(test_server):
                 "name": "test vocabulary name",
             },
         )
-        assert response.ok, "не удалось создать словарь с записями"
+        assert response.ok, "Не удалось создать словарь с записями"
         vocabulary_id = response.json().get("vocabulary_id")
 
         response = page.request.post(
             "http://127.0.0.1:8000/words", data={"text": "word"}
         )
-        assert response.ok, "не удалось создать слово"
+        assert response.ok, "Не удалось создать слово"
         word_id = response.json().get("word_id")
 
         response = page.request.post(
             "http://127.0.0.1:8000/translations", data={"text": "слово"}
         )
-        assert response.ok, "не удалось создать перевод"
+        assert response.ok, "Не удалось создать перевод"
         translation_id = response.json().get("translation_id")
 
         response = page.request.post(
@@ -278,7 +278,18 @@ def dictionaries_page(test_server):
                 "translation_id": translation_id,
             },
         )
-        assert response.ok, "не удалось создать запись в словаре"
+        assert response.ok, "Не удалось создать запись в словаре"
+
+        response = page.request.post(
+            "http://127.0.0.1:8000/dictation",
+            data={
+                "vocabulary_id": vocabulary_id,
+                "n_correct": 1,
+            },
+        )
+        assert (
+            response.ok
+        ), "Не удалось записать результаты диктанта по заданному словарю"
 
         page.goto("http://127.0.0.1:8000/")
 

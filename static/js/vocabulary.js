@@ -199,8 +199,8 @@ async function showVocabularyDetail(data) {
   `;
 
   html += `
-    <p><strong>Создан:</strong> ${new Date(data.created_at).toLocaleString('ru-RU')}</p>
-    <p><strong>Количество слов:</strong> ${data.entries ? data.entries.length : 0}</p>
+    <p id="vocab-created-at"><strong>Создан:</strong> ${new Date(data.created_at).toLocaleString('ru-RU')}</p>
+    <p id="vocab-words-count"><strong>Количество слов:</strong> ${data.entries ? data.entries.length : 0}</p>
   `;
 
   // Формируем кнопку "Диктант" только если есть слова
@@ -223,9 +223,9 @@ async function showVocabularyDetail(data) {
 
   if (data.entries && data.entries.length > 0) {
     html += `<div class="table-wrapper">`;
-    html += `<table class="words-table" id="entries-table">
+    html += `<table class="words-table" id="vocab-entries-table">
       <thead>
-        <tr>
+        <tr id="vocab-entries-table-header-row">
           <th>Слово</th>
           <th>Перевод</th>
           <th>Действия</th>
@@ -234,7 +234,7 @@ async function showVocabularyDetail(data) {
       <tbody>`;
     data.entries.forEach(entry => {
       html += `
-        <tr>
+        <tr id="vocab-entry-row">
           <td data-entry-id="${entry.entry_id}" data-word-id="${entry.word_id}" data-type="word">${entry.word}</td>
           <td data-entry-id="${entry.entry_id}" data-translation-id="${entry.translation_id}" data-type="translation">${entry.translation}</td>
           <td><span class="delete-entry-btn" onclick="deleteEntry(${entry.entry_id})"><i class="fas fa-trash"></i></span></td>
@@ -243,7 +243,7 @@ async function showVocabularyDetail(data) {
     html += `</tbody></table>`;
     html += `</div>`;
   } else {
-    html += `<p>В этом словаре нет слов.</p>`;
+    html += `<p id="vocab-no-entries-message">В этом словаре нет слов.</p>`;
   }
 
   html += `</div>`; // entries-section
@@ -252,9 +252,9 @@ async function showVocabularyDetail(data) {
   // Диктанты
   html += `<h3>Диктанты</h3>`;
   if (data.dictations && data.dictations.length > 0) {
-    html += `<table class="words-table dictations-table">
+    html += `<table id="vocab-dictations-table" class="words-table dictations-table">
       <thead>
-        <tr>
+        <tr id="vocab-dictations-table-header-row">
           <th>ID</th>
           <th>Правильных ответов</th>
           <th>Дата прохождения</th>
@@ -266,7 +266,7 @@ async function showVocabularyDetail(data) {
       const passedDate = new Date(d.passed_at).toLocaleString('ru-RU');
       // Вычисляем процент, избегая деления на ноль
       const percent = totalWords > 0 ? Math.round((d.n_correct / totalWords) * 100) : 0;
-      html += `<tr>
+      html += `<tr id="vocab-dictation-row">
         <td>${d.dictation_id}</td>
         <td>${d.n_correct}</td>
         <td>${passedDate}</td>
@@ -275,7 +275,7 @@ async function showVocabularyDetail(data) {
     });
     html += `</tbody></table>`;
   } else {
-    html += `<p>Диктантов по этому словарю пока нет.</p>`;
+    html += `<p id="vocab-no-dictations-message">Диктантов по этому словарю пока нет.</p>`;
   }
 
   html += `<div class="back-button" onclick="loadVocabularies()"><i class="fas fa-arrow-left"></i></div>`;
