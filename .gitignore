@@ -225,3 +225,4 @@ alembic/*.pyc
 alembic/__pycache__/
 *.db
 *.sqlite3
+/my-icon.ico
