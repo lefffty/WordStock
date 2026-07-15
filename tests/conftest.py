@@ -1,8 +1,9 @@
 import os
-import threading
 import re
+import subprocess
+import time
 import pytest
-import uvicorn
+import requests
 
 from typing import Any, Generator
 
@@ -60,30 +61,31 @@ def session() -> Generator[Session, Any, None]:
         sess.close()
         app.dependency_overrides.pop(get_session, None)
 
-    with engine.connect() as conn:
-        conn.execute(text("PRAGMA foreign_keys=OFF"))
-        for table in Base.metadata.sorted_tables:
-            conn.execute(text(f"DELETE FROM {table.name}"))
-        conn.execute(text("PRAGMA foreign_keys=ON"))
-        conn.commit()
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture(scope="session")
 def test_server():
-    os.environ["DATABASE_URI"] = "sqlite:///:memory:"
+    os.environ["DATABASE_URI"] = settings.TEST_DATABASE_URI
 
-    from main import app
-
-    def run_server():
-        uvicorn.run(app, host="127.0.0.1", port=8000)
-
-    thread = threading.Thread(target=run_server, daemon=True)
-    thread.start()
+    proc = subprocess.Popen(
+        [
+            "uvicorn",
+            "main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8000",
+            "--log-level",
+            "error",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
     for _ in range(30):
         try:
-            import requests
-
             response = requests.get("http://127.0.0.1:8000/")
             if response.status_code == 200:
                 break
@@ -91,9 +93,15 @@ def test_server():
             pass
         time.sleep(0.5)
     else:
+        proc.terminate()
+        proc.wait()
         raise RuntimeError("Тестовый сервер не запустился")
 
-    yield
+    yield  # передаём управление тестам
+
+    # Останавливаем сервер после всех тестов
+    proc.terminate()
+    proc.wait()
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -247,7 +255,7 @@ def dictionaries_page(test_server):
                 "name": "test vocabulary",
             },
         )
-        assert response.ok, "Не удалось создать словарь без записей"
+        assert response.ok, f"Не удалось создать словарь без записей: {response.text()}"
 
         response = page.request.post(
             "http://127.0.0.1:8000/vocabulary",

@@ -7,7 +7,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
-from time import time
+from time import time, sleep
 
 from api.v1.endpoints import translations
 from api.v1.endpoints import vocabulary
@@ -48,17 +48,19 @@ async def index(request: Request):
     )
 
 
-def run_fastapi():
-    uvicorn.run(app, host="0.0.0.0", port=8000, reload=False, workers=1)
+def run():
+    uvicorn.run(app, host="0.0.0.0", port=8000)
 
 
 if __name__ == "__main__":
-    threading.Thread(target=run_fastapi, daemon=True).start()
+    server_thread = threading.Thread(target=run, daemon=True)
+    server_thread.start()
+
+    sleep(2)
 
     webview.create_window(
         "WordStock",
         "http://127.0.0.1:8000",
         maximized=True,
     )
-    icon = "my-icon.ico"
-    webview.start(icon=icon)
+    webview.start(debug=False, http_server=False, private_mode=False, storage_path=None)

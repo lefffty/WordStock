@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select, Sequence, func
 
 from typing import Any
@@ -70,69 +70,45 @@ class VocabularyRepository:
         return vocabulary.scalar()
 
     def get(self, vocabulary_id: int) -> dict | None:
-        vocabulary = self.get_by_id(vocabulary_id)
+        stmt = (
+            select(VocabularyModel)
+            .options(
+                selectinload(VocabularyModel.entries).selectinload(
+                    VocabularyEntryModel.word
+                ),
+                selectinload(VocabularyModel.entries).selectinload(
+                    VocabularyEntryModel.translation
+                ),
+                selectinload(VocabularyModel.dictations),
+            )
+            .where(VocabularyModel.vocabulary_id == vocabulary_id)
+        )
+        vocabulary = self._session.execute(stmt).scalar_one_or_none()
 
         if not vocabulary:
             raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
 
-        entries_stmt = (
-            select(
-                VocabularyModel.vocabulary_id,
-                VocabularyModel.name,
-                VocabularyModel.created_at,
-                VocabularyEntryModel.entry_id,
-                WordModel.text.label("word"),
-                TranslationModel.text.label("translation"),
-            )
-            .join(
-                VocabularyEntryModel,
-                VocabularyModel.vocabulary_id == VocabularyEntryModel.vocabulary_id,
-            )
-            .join(
-                TranslationModel,
-                TranslationModel.translation_id == VocabularyEntryModel.translation_id,
-            )
-            .join(WordModel, WordModel.word_id == VocabularyEntryModel.word_id)
-            .where(VocabularyModel.vocabulary_id == vocabulary_id)
-        )
-        dictations_stmt = select(
-            DictationModel.dictation_id,
-            DictationModel.n_correct,
-            DictationModel.passed_at,
-        ).where(DictationModel.vocabulary_id == vocabulary_id)
-        entries_rows = self._session.execute(entries_stmt).mappings().all()
-
-        if not entries_rows:
-            return {
-                "vocabulary_id": vocabulary.vocabulary_id,
-                "name": vocabulary.name,
-                "created_at": vocabulary.created_at,
-            }
-
-        dictation_rows = self._session.execute(dictations_stmt).mappings().all()
-
-        result = {
-            "vocabulary_id": entries_rows[0]["vocabulary_id"],
-            "name": entries_rows[0]["name"],
-            "created_at": entries_rows[0]["created_at"],
+        return {
+            "vocabulary_id": vocabulary.vocabulary_id,
+            "name": vocabulary.name,
+            "created_at": vocabulary.created_at,
             "entries": [
                 {
-                    "entry_id": r["entry_id"],
-                    "word": r["word"],
-                    "translation": r["translation"],
+                    "entry_id": e.entry_id,
+                    "word": e.word.text,
+                    "translation": e.translation.text,
                 }
-                for r in entries_rows
+                for e in vocabulary.entries
             ],
             "dictations": [
                 {
-                    "dictation_id": r["dictation_id"],
-                    "n_correct": r["n_correct"],
-                    "passed_at": r["passed_at"],
+                    "dictation_id": d.dictation_id,
+                    "n_correct": d.n_correct,
+                    "passed_at": d.passed_at,
                 }
-                for r in dictation_rows
+                for d in vocabulary.dictations
             ],
         }
-        return result
 
     def delete(self, vocabulary_id: int):
         vocabulary = self.get_by_id(vocabulary_id)

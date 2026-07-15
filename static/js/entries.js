@@ -509,7 +509,7 @@ async function handleImportFile(input) {
     }
     const result = await response.json();
     await showNotification('success', 'Импорт завершён',
-      `Добавлено: ${result.imported}\nПропущено (дубли): ${result.skipped}\nОшибок: ${result.errors.length}`
+      `Добавлено: ${result.imported} Пропущено (дубли): ${result.skipped} Ошибок: ${result.errors.length}`
     );
     if (result.errors.length > 0) {
       console.warn('Ошибки импорта:', result.errors);

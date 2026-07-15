@@ -21,7 +21,7 @@ def test_back_button_is_displayed(vocabulary_without_entries_page):
     vocabulary_without_entries_page.wait_for_selector(
         ".back-button", timeout=15000, state="visible"
     )
-    back_btn = vocabulary_without_entries_page.locator(".back-button")
+    back_btn = vocabulary_without_entries_page.locator("#back-btn")
     expect(back_btn).to_be_visible()
 
 
@@ -43,7 +43,7 @@ def test_delete_vocabulary_button_is_displayed(vocabulary_without_entries_page):
     vocabulary_without_entries_page.wait_for_selector(
         ".delete-button", timeout=15000, state="visible"
     )
-    delete_btn = vocabulary_without_entries_page.locator(".delete-button")
+    delete_btn = vocabulary_without_entries_page.locator("#delete-btn")
     expect(delete_btn).to_be_visible()
 
 
@@ -65,7 +65,7 @@ def test_add_entry_button_is_displayed(vocabulary_without_entries_page):
     vocabulary_without_entries_page.wait_for_selector(
         ".add-entry-button", timeout=15000, state="visible"
     )
-    add_entry_btn = vocabulary_without_entries_page.locator(".add-entry-button")
+    add_entry_btn = vocabulary_without_entries_page.locator("#add-entry-btn")
     expect(add_entry_btn).to_be_visible()
 
 
@@ -86,7 +86,7 @@ def test_start_dictation_button_is_not_displayed_for_vocabulary_without_entries(
     Ожидаемый результат:
         - Кнопка «Диктант» скрыта, так как в словаре нет слов для проверки.
     """
-    dict_btn = vocabulary_without_entries_page.locator(".dictation-button")
+    dict_btn = vocabulary_without_entries_page.locator("#dictation-btn")
     expect(dict_btn).not_to_be_visible()
 
 
@@ -108,7 +108,7 @@ def test_import_button_is_displayed(vocabulary_without_entries_page):
     vocabulary_without_entries_page.wait_for_selector(
         ".import-button", timeout=15000, state="visible"
     )
-    import_btn = vocabulary_without_entries_page.locator(".import-button")
+    import_btn = vocabulary_without_entries_page.locator("#import-btn")
     expect(import_btn).to_be_visible()
 
 
@@ -129,5 +129,5 @@ def test_start_dictation_button_is_displayed_for_vocabulary_with_entries(
     Ожидаемый результат:
         - Кнопка «Диктант» видима, так как есть слова для проверки.
     """
-    dict_btn = vocabulary_with_entries_page.locator(".dictation-button")
+    dict_btn = vocabulary_with_entries_page.locator("#dictation-btn")
     expect(dict_btn).to_be_visible()

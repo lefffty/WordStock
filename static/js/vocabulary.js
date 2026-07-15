@@ -438,7 +438,7 @@ function startDictation() {
   html += `<div class="table-wrapper"><table class="words-table">`;
   html += `<thead><tr><th>Слово</th><th>Ваш ответ</th></tr></thead><tbody>`;
   data.entries.forEach((entry, index) => {
-    html += `<tr>
+    html += `<tr class="dictation-row">
       <td>${entry.word}</td>
       <td><input type="text" class="dictation-input" data-index="${index}" data-correct="${entry.translation}" placeholder="Введите перевод..." /></td>
     </tr>`;
@@ -494,9 +494,9 @@ async function finishDictation() {
       confirmButtonText: 'OK'
     });
 
-    loadVocabularyDetail(window.currentVocabularyData.vocabulary_id);
+    await loadVocabularyDetail(window.currentVocabularyData.vocabulary_id);
   } catch (error) {
     await showNotification('error', 'Ошибка', error.message);
-    loadVocabularyDetail(window.currentVocabularyData.vocabulary_id);
+    await loadVocabularyDetail(window.currentVocabularyData.vocabulary_id);
   }
 }
