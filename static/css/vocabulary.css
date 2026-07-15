@@ -6,6 +6,7 @@
   margin-bottom: 20px;
 }
 
+/* Кнопка добавления */
 .add-button {
   background: #3498db;
   color: white;
@@ -26,6 +27,60 @@
   box-shadow: 0 8px 24px rgba(0,0,0,0.2);
 }
 
+/* Кнопка загрузки */
+.load-button {
+  background: #f39c12;
+  color: white;
+  border: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.load-button:hover {
+  transform: scale(1.1);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  background: #e67e22;
+}
+
+/* Кнопки действий (добавить, импорт, диктант) – общий базовый стиль */
+.action-button {
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  margin-left: 8px;
+}
+.action-button i { margin-right: 6px; }
+.action-button:hover { transform: scale(1.02); }
+
+.add-entry-button {
+  background: #2ecc71;
+  color: white;
+}
+.add-entry-button:hover { background: #27ae60; }
+
+.import-button {
+  background: #f39c12;
+  color: white;
+}
+.import-button:hover { background: #e67e22; }
+
+.dictation-button {
+  background: #9b59b6;
+  color: white;
+}
+.dictation-button:hover { background: #8e44ad; }
+
+/* Сетка карточек */
 .vocabulary-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -142,32 +197,28 @@
 /* Редактирование названия словаря */
 .title-input {
   display: inline-block;
-  font: inherit;             /* наследует размер, начертание, семейство */
+  font: inherit;
   color: inherit;
   background: transparent;
   border: none;
-  border-bottom: 2px solid #3498db; /* подчёркивание для индикации редактирования */
+  border-bottom: 2px solid #3498db;
   outline: none;
-  width: auto;               /* ширина по содержимому */
-  min-width: 80px;           /* минимальная ширина для удобства */
+  width: auto;
+  min-width: 80px;
   padding: 0 4px;
-  margin-left: 6px;          /* отступ от префикса */
+  margin-left: 6px;
   box-sizing: border-box;
-  vertical-align: baseline;  /* выравнивание по базовой линии */
+  vertical-align: baseline;
 }
-
 #vocab-title {
   transition: color 0.2s;
 }
 #vocab-title:hover { color: #3498db; }
-
 #vocab-name {
   cursor: pointer;
   transition: color 0.2s;
 }
-#vocab-name:hover {
-  color: #3498db;
-}
+#vocab-name:hover { color: #3498db; }
 
 /* Записи (entries) внутри словаря */
 .entries-section { margin: 20px 0; }
@@ -177,21 +228,7 @@
   align-items: center;
   margin-bottom: 10px;
 }
-.add-entry-button {
-  background: #2ecc71;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
-}
-.add-entry-button:hover {
-  background: #27ae60;
-  transform: scale(1.02);
-}
-.add-entry-button i { margin-right: 6px; }
+.entries-header .action-button { margin-left: 0; } /* убираем отступ у первой кнопки */
 
 /* Форма добавления записи */
 .add-entry-form {
@@ -209,48 +246,20 @@
 }
 .form-row select { flex: 1; min-width: 150px; }
 
-/* Кнопка удаления записи */
-.delete-entry-btn {
-  color: #e74c3c;
-  cursor: pointer;
-  font-size: 18px;
-  transition: transform 0.2s, color 0.2s;
+.field-wrapper {
+  flex: 1;
+  min-width: 150px;
+  position: relative;
 }
-.delete-entry-btn:hover {
-  color: #c0392b;
-  transform: scale(1.2);
+.field-wrapper label {
+  display: block;
+  font-size: 12px;
+  color: #7f8c8d;
+  margin-bottom: 4px;
 }
+.field-wrapper .edit-input { width: 100%; }
 
-/* Редактирование ячейки (input + автодополнение) */
-.edit-select {
-  width: 100%;
-  padding: 6px 10px;
-  border: 2px solid #3498db;
-  border-radius: 6px;
-  font-size: 14px;
-  background: white;
-  cursor: pointer;
-  box-sizing: border-box;
-}
-.edit-select:focus {
-  outline: none;
-  border-color: #2ecc71;
-}
-
-.edit-input {
-  width: 100%;
-  padding: 4px 8px;
-  border: 2px solid #3498db;
-  border-radius: 4px;
-  font-size: 14px;
-  box-sizing: border-box;
-  background: white;
-}
-.edit-input:focus {
-  outline: none;
-  border-color: #2ecc71;
-}
-
+/* Подсказки (общие) */
 .suggestions {
   position: absolute;
   top: 100%;
@@ -275,150 +284,52 @@
   font-weight: bold;
 }
 
-
-.field-wrapper {
-  flex: 1;
-  min-width: 150px;
-  position: relative;
-}
-.field-wrapper label {
-  display: block;
-  font-size: 12px;
-  color: #7f8c8d;
-  margin-bottom: 4px;
-}
-.field-wrapper .edit-input {
+/* Редактирование ячейки (input) */
+.edit-input {
   width: 100%;
-}
-.field-wrapper .suggestions {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  max-height: 150px;
-  overflow-y: auto;
-  background: white;
-  border: 1px solid #ccc;
+  padding: 4px 8px;
+  border: 2px solid #3498db;
   border-radius: 4px;
-  z-index: 1000;
-  display: none;
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-}
-
-.import-button {
-  background: #f39c12;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 8px;
   font-size: 14px;
+  box-sizing: border-box;
+  background: white;
+}
+.edit-input:focus {
+  outline: none;
+  border-color: #2ecc71;
+}
+
+/* Кнопка удаления записи */
+.delete-entry-btn {
+  color: #e74c3c;
   cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
-  margin-left: 8px;
+  font-size: 18px;
+  transition: transform 0.2s, color 0.2s;
 }
-.import-button:hover {
-  background: #e67e22;
-  transform: scale(1.02);
-}
-.import-button i {
-  margin-right: 6px;
+.delete-entry-btn:hover {
+  color: #c0392b;
+  transform: scale(1.2);
 }
 
-.header-with-button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
+/* Сообщение об ошибке */
+.error-message {
+  color: #e74c3c;
+  font-size: 13px;
+  margin-top: 4px;
+  font-weight: 500;
 }
 
-.header-actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-/* Кнопка добавления (круглая) */
-.add-button {
-  background: #3498db;
-  color: white;
-  border: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  font-size: 28px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-.add-button:hover {
-  transform: scale(1.1);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-}
-
-/* Кнопка загрузки (круглая) */
-.load-button {
-  background: #f39c12;
-  color: white;
-  border: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  font-size: 24px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.load-button:hover {
-  transform: scale(1.1);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-  background: #e67e22;
-}
-
-.table-wrapper {
-  max-height: 400px;
-  overflow-y: auto;
-  margin: 10px 0;
-  border-radius: 12px;
-}
-
-/* Кнопка диктанта */
-.dictation-button {
-  background: #9b59b6;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
-  margin-left: 8px;
-}
-.dictation-button:hover {
-  background: #8e44ad;
-  transform: scale(1.02);
-}
-.dictation-button i {
-  margin-right: 6px;
+/* Подсветка поля при ошибке */
+.error-input {
+  border: 2px solid #e74c3c !important;
+  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2) !important;
+  outline: none;
 }
 
 /* Форма диктанта */
-.dictation-form {
-  margin: 20px 0;
-}
-.dictation-form h3 {
-  margin-top: 0;
-}
-.dictation-form .table-wrapper {
-  max-height: 400px;
-  overflow-y: auto;
-}
+.dictation-form { margin: 20px 0; }
+.dictation-form h3 { margin-top: 0; }
+.dictation-form .table-wrapper { max-height: 400px; overflow-y: auto; }
 .dictation-input {
   width: 100%;
   padding: 6px 10px;
@@ -432,6 +343,19 @@
   outline: none;
   box-shadow: 0 0 0 2px rgba(155, 89, 182, 0.2);
 }
-.dictation-form .btn-submit {
-  margin-top: 15px;
+.dictation-form .btn-submit { margin-top: 15px; }
+
+/* Обёртка таблицы с прокруткой */
+.table-wrapper {
+  max-height: 400px;
+  overflow-y: auto;
+  margin: 10px 0;
+  border-radius: 12px;
+}
+
+/* Кнопки действий в шапке */
+.header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
 }

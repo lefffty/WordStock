@@ -1,6 +1,30 @@
 let allWords = [];
 let allTranslations = [];
 
+// Общая функция для извлечения сообщения об ошибке из ответа сервера
+function getErrorMessage(errData) {
+  if (!errData.detail) return 'Неизвестная ошибка';
+  if (typeof errData.detail === 'string') return errData.detail;
+  if (Array.isArray(errData.detail)) {
+    return errData.detail.map(e => e.msg || e).join('; ');
+  }
+  if (typeof errData.detail === 'object') {
+    return errData.detail.message || JSON.stringify(errData.detail);
+  }
+  return 'Ошибка';
+}
+
+// Общая функция для уведомлений через SweetAlert2
+function showNotification(icon, title, text = '', timer = null) {
+  return Swal.fire({
+    icon,
+    title,
+    text,
+    timer,
+    showConfirmButton: !timer,
+  });
+}
+
 async function loadWordsList() {
   if (allWords.length) return allWords;
   try {
@@ -39,10 +63,9 @@ async function loadVocabularies() {
     if (!response.ok) throw new Error(`Ошибка HTTP: ${response.status}`);
     const vocabularies = await response.json();
 
-    // Заголовок с кнопками
     let html = `
       <div class="header-with-button">
-        <h1><i class="fas fa-book"></i> Мои словари</h1>
+        <h1 id="vocabularies-header"><i class="fas fa-book"></i> Мои словари</h1>
         <div class="header-actions">
           <button class="add-button" onclick="showAddVocabularyForm()" title="Создать новый словарь">
             <i class="fas fa-plus"></i>
@@ -77,6 +100,9 @@ async function loadVocabularies() {
     }
 
     container.innerHTML = html;
+
+    container.scrollIntoView({ block: 'start' });
+    window.scrollBy(0, -100);
   } catch (error) {
     container.innerHTML = `<p style="color: red;">Не удалось загрузить словари: ${error.message}</p>`;
   }
@@ -93,8 +119,8 @@ function showAddVocabularyForm() {
           <input type="text" id="vocabulary-name" name="name" required placeholder="Введите название..." />
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn-submit">Создать</button>
-          <button type="button" class="btn-cancel" onclick="loadVocabularies()">Отмена</button>
+          <button type="submit" class="btn btn-submit">Создать</button>
+          <button type="button" class="btn btn-cancel" onclick="loadVocabularies()">Отмена</button>
         </div>
       </form>
     </div>
@@ -105,7 +131,7 @@ function showAddVocabularyForm() {
     const nameInput = document.getElementById('vocabulary-name');
     const name = nameInput.value.trim();
     if (!name) {
-      alert('Введите название словаря');
+      await showNotification('warning', 'Внимание', 'Введите название словаря');
       return;
     }
 
@@ -117,12 +143,11 @@ function showAddVocabularyForm() {
       });
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.detail || 'Ошибка при создании словаря');
+        throw new Error(getErrorMessage(errData));
       }
-      // Успешно создано – возвращаемся к списку
       loadVocabularies();
     } catch (error) {
-      alert('Ошибка: ' + error.message);
+      await showNotification('error', 'Ошибка', error.message);
     }
   });
 }
@@ -140,6 +165,9 @@ async function loadVocabularyDetail(vocabularyId) {
     }
     const data = await response.json();
     await showVocabularyDetail(data);
+
+    container.scrollIntoView({ block: 'start' });
+    window.scrollBy(0, -100);
   } catch (error) {
     container.innerHTML = `<p style="color: red;">Не удалось загрузить словарь: ${error.message}</p>`;
   }
@@ -165,23 +193,12 @@ async function deleteVocabulary(vocabularyId) {
     });
     if (!response.ok) {
       const errData = await response.json();
-      throw new Error(errData.detail || 'Ошибка удаления');
+      throw new Error(getErrorMessage(errData));
     }
-    // Успех – показываем уведомление и обновляем список
-    await Swal.fire({
-      icon: 'success',
-      title: 'Удалено!',
-      text: 'Словарь успешно удалён.',
-      timer: 1500,
-      showConfirmButton: false
-    });
+    await showNotification('success', 'Удалено!', 'Словарь успешно удалён.', 1500);
     loadVocabularies();
   } catch (error) {
-    await Swal.fire({
-      icon: 'error',
-      title: 'Ошибка',
-      text: error.message
-    });
+    await showNotification('error', 'Ошибка', error.message);
   }
 }
 
@@ -203,19 +220,18 @@ async function showVocabularyDetail(data) {
     <p id="vocab-words-count"><strong>Количество слов:</strong> ${data.entries ? data.entries.length : 0}</p>
   `;
 
-  // Формируем кнопку "Диктант" только если есть слова
   let dictationButtonHtml = '';
   if (data.entries && data.entries.length > 0) {
-    dictationButtonHtml = `<button class="dictation-button" onclick="startDictation()"><i class="fas fa-pen"></i> Диктант</button>`;
+    dictationButtonHtml = `<button id="dictation-btn" class="action-button dictation-button" onclick="startDictation()"><i class="fas fa-pen"></i> Диктант</button>`;
   }
 
   html += `<div class="entries-section" id="entries-section-container">`;
   html += `
     <div class="entries-header">
       <div>
-        <button class="add-entry-button" onclick="showAddEntryForm()"><i class="fas fa-plus"></i> Добавить слово</button>
+        <button id="add-entry-btn" class="action-button add-entry-button" onclick="showAddEntryForm()"><i class="fas fa-plus"></i> Добавить слово</button>
         ${dictationButtonHtml}
-        <button class="import-button" onclick="document.getElementById('import-file-input').click()"><i class="fas fa-file-import"></i> Импорт</button>
+        <button id="import-btn" class="action-button import-button" onclick="document.getElementById('import-file-input').click()"><i class="fas fa-file-import"></i> Импорт</button>
         <input type="file" id="import-file-input" accept=".json" style="display: none;" onchange="handleImportFile(this)" />
       </div>
     </div>
@@ -234,7 +250,7 @@ async function showVocabularyDetail(data) {
       <tbody>`;
     data.entries.forEach(entry => {
       html += `
-        <tr id="vocab-entry-row">
+        <tr class="vocab-entry-row">
           <td data-entry-id="${entry.entry_id}" data-word-id="${entry.word_id}" data-type="word">${entry.word}</td>
           <td data-entry-id="${entry.entry_id}" data-translation-id="${entry.translation_id}" data-type="translation">${entry.translation}</td>
           <td><span class="delete-entry-btn" onclick="deleteEntry(${entry.entry_id})"><i class="fas fa-trash"></i></span></td>
@@ -246,10 +262,9 @@ async function showVocabularyDetail(data) {
     html += `<p id="vocab-no-entries-message">В этом словаре нет слов.</p>`;
   }
 
-  html += `</div>`; // entries-section
+  html += `</div>`;
 
   const totalWords = data.entries ? data.entries.length : 0;
-  // Диктанты
   html += `<h3>Диктанты</h3>`;
   if (data.dictations && data.dictations.length > 0) {
     html += `<table id="vocab-dictations-table" class="words-table dictations-table">
@@ -264,9 +279,8 @@ async function showVocabularyDetail(data) {
       <tbody>`;
     data.dictations.forEach(d => {
       const passedDate = new Date(d.passed_at).toLocaleString('ru-RU');
-      // Вычисляем процент, избегая деления на ноль
       const percent = totalWords > 0 ? Math.round((d.n_correct / totalWords) * 100) : 0;
-      html += `<tr id="vocab-dictation-row">
+      html += `<tr class="vocab-dictation-row">
         <td>${d.dictation_id}</td>
         <td>${d.n_correct}</td>
         <td>${passedDate}</td>
@@ -278,12 +292,11 @@ async function showVocabularyDetail(data) {
     html += `<p id="vocab-no-dictations-message">Диктантов по этому словарю пока нет.</p>`;
   }
 
-  html += `<div class="back-button" onclick="loadVocabularies()"><i class="fas fa-arrow-left"></i></div>`;
-  html += `<div class="delete-button" onclick="deleteVocabulary(${data.vocabulary_id})"><i class="fas fa-trash"></i></div>`;
+  html += `<div id="back-btn" class="back-button" onclick="loadVocabularies()"><i class="fas fa-arrow-left"></i></div>`;
+  html += `<div id="delete-btn" class="delete-button" onclick="deleteVocabulary(${data.vocabulary_id})"><i class="fas fa-trash"></i></div>`;
   html += `</div>`;
   container.innerHTML = html;
 
-  // Обработчики кликов на ячейки (с новым механизмом)
   const table = document.getElementById('entries-table');
   if (table) {
     table.removeEventListener('click', handleCellClick);
@@ -293,42 +306,50 @@ async function showVocabularyDetail(data) {
 
 function editTitle(event) {
   const nameSpan = document.getElementById('vocab-name');
-  // Если уже есть инпут, не создаём новый
   if (nameSpan.querySelector('input')) return;
 
   const currentName = nameSpan.textContent;
+  nameSpan.textContent = '';
   const input = document.createElement('input');
   input.type = 'text';
+  input.id = 'title-input';
   input.value = currentName;
   input.className = 'title-input';
-  nameSpan.innerHTML = '';
+  input.dataset.oldName = currentName;
   nameSpan.appendChild(input);
   input.focus();
   input.select();
 
-  // Сохранить при потере фокуса
   input.addEventListener('blur', function() {
     saveTitle(input.value);
   });
 
-  // Сохранить по Enter, отмена по Escape
   input.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
       input.blur();
     } else if (e.key === 'Escape') {
-      // Отмена – восстановить исходное название
       nameSpan.textContent = currentName;
     }
+  });
+
+  input.addEventListener('input', function() {
+    const errorMsg = nameSpan.querySelector('.error-message');
+    if (errorMsg) errorMsg.remove();
+    this.classList.remove('error-input');
   });
 }
 
 async function saveTitle(newName) {
   const nameSpan = document.getElementById('vocab-name');
-  const oldName = nameSpan.textContent;
+  const oldError = nameSpan.querySelector('.error-message');
+  if (oldError) oldError.remove();
+
+  const input = nameSpan.querySelector('input');
   const trimmedName = newName.trim();
+  const oldName = input?.dataset.oldName || nameSpan.textContent;
 
   if (!trimmedName || trimmedName === oldName) {
-    nameSpan.textContent = oldName;
+    if (input) nameSpan.textContent = oldName;
     return;
   }
 
@@ -341,28 +362,26 @@ async function saveTitle(newName) {
 
     if (!response.ok) {
       const errData = await response.json();
-      throw new Error(errData.detail || 'Ошибка обновления');
+      throw new Error(getErrorMessage(errData));
     }
 
-    // Успешно – обновляем span
     nameSpan.textContent = trimmedName;
   } catch (error) {
-    alert('Ошибка: ' + error.message);
-    nameSpan.textContent = oldName;
+    const errorMsg = document.createElement('div');
+    errorMsg.className = 'error-message';
+    errorMsg.textContent = error.message;
+    const target = input || nameSpan;
+    target.parentNode.insertBefore(errorMsg, target.nextSibling);
+    if (input) input.classList.add('error-input');
   }
 }
 
-// Обработчик клика на карточку словаря (делегирование)
+// Делегирование клика по карточке словаря
 document.getElementById('page-dictionaries').addEventListener('click', function(e) {
-  // Ищем ближайший родительский элемент с классом vocabulary-card
   const card = e.target.closest('.vocabulary-card');
   if (!card) return;
-
   const vocabularyId = card.dataset.id;
-  if (vocabularyId) {
-    // Вызываем функцию для загрузки деталей словаря
-    loadVocabularyDetail(vocabularyId);
-  }
+  if (vocabularyId) loadVocabularyDetail(vocabularyId);
 });
 
 async function handleLoadVocabularyFile(input) {
@@ -379,11 +398,10 @@ async function handleLoadVocabularyFile(input) {
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Ошибка загрузки словаря');
+      throw new Error(getErrorMessage(err));
     }
     const result = await response.json();
 
-    // Модальное окно успеха
     await Swal.fire({
       icon: 'success',
       title: `Словарь "${result.vocabulary.name}" успешно создан!`,
@@ -399,28 +417,17 @@ async function handleLoadVocabularyFile(input) {
     if (result.report.errors.length > 0) {
       console.warn('Ошибки импорта:', result.report.errors);
     }
-    // Перезагружаем список словарей
     loadVocabularies();
   } catch (error) {
-    // Модальное окно ошибки
-    await Swal.fire({
-      icon: 'error',
-      title: 'Ошибка',
-      text: error.message
-    });
+    await showNotification('error', 'Ошибка', error.message);
   }
-  // Очищаем input
   input.value = '';
 }
 
 function startDictation() {
   const data = window.currentVocabularyData;
   if (!data.entries || data.entries.length === 0) {
-    Swal.fire({
-      icon: 'info',
-      title: 'Нет слов',
-      text: 'В этом словаре нет слов для диктанта.'
-    });
+    showNotification('info', 'Нет слов', 'В этом словаре нет слов для диктанта.');
     return;
   }
 
@@ -437,7 +444,7 @@ function startDictation() {
     </tr>`;
   });
   html += `</tbody></table></div>`;
-  html += `<button class="btn-submit" onclick="finishDictation()">Завершить диктант</button>`;
+  html += `<button class="btn btn-submit" onclick="finishDictation()">Завершить диктант</button>`;
   html += `</div>`;
   container.innerHTML = html;
 }
@@ -468,10 +475,9 @@ async function finishDictation() {
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Ошибка сохранения диктанта');
+      throw new Error(getErrorMessage(err));
     }
 
-    // Формируем детальный отчёт
     let resultHtml = `<p>Правильных ответов: <strong>${correct}</strong> из <strong>${total}</strong></p>`;
     resultHtml += `<table style="width:100%;text-align:left;margin-top:10px;border-collapse:collapse;">`;
     resultHtml += `<tr><th>Слово</th><th>Ваш ответ</th><th>Правильный</th><th>Результат</th></tr>`;
@@ -488,15 +494,9 @@ async function finishDictation() {
       confirmButtonText: 'OK'
     });
 
-    // Возвращаемся к обычному виду
     loadVocabularyDetail(window.currentVocabularyData.vocabulary_id);
   } catch (error) {
-    Swal.fire({
-      icon: 'error',
-      title: 'Ошибка',
-      text: error.message
-    });
-    // Перезагружаем детали словаря для восстановления состояния
+    await showNotification('error', 'Ошибка', error.message);
     loadVocabularyDetail(window.currentVocabularyData.vocabulary_id);
   }
 }

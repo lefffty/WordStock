@@ -3,6 +3,7 @@ function showAddEntryForm() {
   if (entriesSection.querySelector('.add-entry-form')) return;
 
   const form = document.createElement('div');
+  form.id = 'add-entry-form';
   form.className = 'add-entry-form';
   form.innerHTML = `
     <div class="form-row">
@@ -10,15 +11,17 @@ function showAddEntryForm() {
         <label>Слово</label>
         <input type="text" id="new-word-input" class="edit-input" placeholder="Введите слово..." autocomplete="off">
         <div id="word-suggestions" class="suggestions"></div>
+        <div id="word-error" class="error-message"></div>
       </div>
       <div class="field-wrapper">
         <label>Перевод</label>
         <input type="text" id="new-translation-input" class="edit-input" placeholder="Введите перевод..." autocomplete="off">
         <div id="translation-suggestions" class="suggestions"></div>
+        <div id="translation-error" class="error-message"></div>
       </div>
       <div class="form-actions">
-        <button class="btn-submit small" id="save-entry-btn">Сохранить</button>
-        <button class="btn-cancel small" onclick="cancelAddEntry()">Отмена</button>
+        <button class="btn btn-submit small" id="save-entry-btn">Сохранить</button>
+        <button class="btn btn-cancel small" id="cancel-entry-btn" onclick="cancelAddEntry()">Отмена</button>
       </div>
     </div>
   `;
@@ -26,22 +29,18 @@ function showAddEntryForm() {
   const header = entriesSection.querySelector('.entries-header');
   header.after(form);
 
-  // Настройка автодополнения для поля "Слово"
   const wordInput = document.getElementById('new-word-input');
   const wordSuggestions = document.getElementById('word-suggestions');
   setupAutocomplete(wordInput, wordSuggestions, 'word');
 
-  // Настройка автодополнения для поля "Перевод"
   const translationInput = document.getElementById('new-translation-input');
   const translationSuggestions = document.getElementById('translation-suggestions');
   setupAutocomplete(translationInput, translationSuggestions, 'translation');
 
-  // Обработчик кнопки "Сохранить"
   document.getElementById('save-entry-btn').addEventListener('click', async function() {
     await createEntryFromForm();
   });
 
-  // Обработчик Enter в полях (для удобства)
   [wordInput, translationInput].forEach(input => {
     input.addEventListener('keydown', function(e) {
       if (e.key === 'Enter') {
@@ -57,7 +56,6 @@ function setupAutocomplete(input, suggestionsContainer, type) {
   const idKey = type === 'word' ? 'word_id' : 'translation_id';
   const textKey = 'text';
 
-  // Переменная для хранения выбранного ID
   let selectedId = null;
 
   input.addEventListener('input', function() {
@@ -71,13 +69,11 @@ function setupAutocomplete(input, suggestionsContainer, type) {
 
     const filtered = list.filter(item => item[textKey].toLowerCase().includes(val.toLowerCase()));
     if (filtered.length === 0) {
-      // Предложение создать новое слово/перевод
       const addOption = document.createElement('div');
       addOption.className = 'suggestion-item add-new';
       addOption.textContent = `Создать "${val}"`;
       addOption.addEventListener('mousedown', function(e) {
         e.preventDefault();
-        // Создаём новое слово/перевод и устанавливаем его как выбранное
         createNewItem(val, type, input, suggestionsContainer);
       });
       suggestionsContainer.appendChild(addOption);
@@ -89,13 +85,11 @@ function setupAutocomplete(input, suggestionsContainer, type) {
         div.textContent = item[textKey];
         div.addEventListener('mousedown', function(e) {
           e.preventDefault();
-          // Выбираем существующее
           input.value = item[textKey];
           selectedId = item[idKey];
           input.dataset.selectedId = selectedId;
           suggestionsContainer.innerHTML = '';
           suggestionsContainer.style.display = 'none';
-          // Сохраняем ID в атрибуте data
         });
         suggestionsContainer.appendChild(div);
       });
@@ -103,20 +97,16 @@ function setupAutocomplete(input, suggestionsContainer, type) {
     }
   });
 
-  // При потере фокуса скрываем подсказки
   input.addEventListener('blur', function() {
     setTimeout(() => {
       suggestionsContainer.style.display = 'none';
     }, 200);
   });
 
-  // При нажатии Enter, если есть выбранный ID, используем его
-  // Если нет, но есть введённый текст, предлагаем создать
   input.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
       const val = this.value.trim();
       if (val === '') return;
-      // Проверяем, есть ли точное совпадение
       const exact = list.find(item => item[textKey].toLowerCase() === val.toLowerCase());
       if (exact) {
         input.value = exact[textKey];
@@ -125,7 +115,6 @@ function setupAutocomplete(input, suggestionsContainer, type) {
         suggestionsContainer.innerHTML = '';
         suggestionsContainer.style.display = 'none';
       } else {
-        // Создаём новое
         createNewItem(val, type, input, suggestionsContainer);
       }
     }
@@ -140,65 +129,108 @@ function cancelAddEntry() {
 async function createEntryFromForm() {
   const wordInput = document.getElementById('new-word-input');
   const translationInput = document.getElementById('new-translation-input');
+  const wordError = document.getElementById('word-error');
+  const translationError = document.getElementById('translation-error');
 
-  let wordId = parseInt(wordInput.dataset.selectedId);
-  let translationId = parseInt(translationInput.dataset.selectedId);
+  wordInput.closest('.field-wrapper').classList.remove('error');
+  translationInput.closest('.field-wrapper').classList.remove('error');
+  wordError.textContent = '';
+  translationError.textContent = '';
 
   const wordText = wordInput.value.trim();
   const translationText = translationInput.value.trim();
 
-  // Если слово не выбрано, но поле не пустое – создаём новое слово
-  if (!wordId && wordText) {
+  if (!wordText || !translationText) {
+    if (!wordText) {
+      wordError.textContent = 'Введите слово';
+      wordInput.closest('.field-wrapper').classList.add('error');
+    }
+    if (!translationText) {
+      translationError.textContent = 'Введите перевод';
+      translationInput.closest('.field-wrapper').classList.add('error');
+    }
+    return;
+  }
+
+  const maxLength = 100;
+  const wordMinLength = 1;
+  const translationMinLength = 2;
+  let hasError = false;
+
+  if (wordText.length < wordMinLength) {
+    wordError.textContent = `Длина слова должна быть минимум ${wordMinLength} символ`;
+    wordInput.closest('.field-wrapper').classList.add('error');
+    hasError = true;
+  } else if (wordText.length > maxLength) {
+    wordError.textContent = `Слово не должно превышать ${maxLength} символов`;
+    wordInput.closest('.field-wrapper').classList.add('error');
+    hasError = true;
+  } else {
+    wordError.textContent = '';
+    wordInput.closest('.field-wrapper').classList.remove('error');
+  }
+
+  if (translationText.length < translationMinLength) {
+    translationError.textContent = `Длина перевода должна быть минимум ${translationMinLength} символа`;
+    translationInput.closest('.field-wrapper').classList.add('error');
+    hasError = true;
+  } else if (translationText.length > maxLength) {
+    translationError.textContent = `Перевод не должен превышать ${maxLength} символов`;
+    translationInput.closest('.field-wrapper').classList.add('error');
+    hasError = true;
+  } else {
+    translationError.textContent = '';
+    translationInput.closest('.field-wrapper').classList.remove('error');
+  }
+
+  if (hasError) return;
+
+  let wordId = parseInt(wordInput.dataset.selectedId);
+  let translationId = parseInt(translationInput.dataset.selectedId);
+
+  if (!wordId) {
     try {
       const newWord = await createNewItemAndReturn(wordText, 'word');
       wordId = newWord.word_id;
       wordInput.dataset.selectedId = wordId;
       wordInput.value = newWord.text;
     } catch (error) {
-      alert('Ошибка создания слова: ' + error.message);
+      wordError.textContent = error.message || 'Ошибка создания слова';
+      wordInput.closest('.field-wrapper').classList.add('error');
       return;
     }
   }
 
-  // Если перевод не выбран, но поле не пустое – создаём новый перевод
-  if (!translationId && translationText) {
+  if (!translationId) {
     try {
       const newTranslation = await createNewItemAndReturn(translationText, 'translation');
       translationId = newTranslation.translation_id;
       translationInput.dataset.selectedId = translationId;
       translationInput.value = newTranslation.text;
     } catch (error) {
-      alert('Ошибка создания перевода: ' + error.message);
+      translationError.textContent = error.message || 'Ошибка создания перевода';
+      translationInput.closest('.field-wrapper').classList.add('error');
       return;
     }
   }
-
-  // Если после всех попыток что-то не выбрано – сообщаем
-  if (!wordId || !translationId) {
-    alert('Пожалуйста, введите слово и перевод');
-    return;
-  }
-
-  const data = {
-    word_id: wordId,
-    translation_id: translationId,
-    vocabulary_id: window.currentVocabularyId
-  };
 
   try {
     const response = await fetch('/entries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
+      body: JSON.stringify({
+        word_id: wordId,
+        translation_id: translationId,
+        vocabulary_id: window.currentVocabularyId
+      })
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Ошибка создания записи');
+      throw new Error(getErrorMessage(err));
     }
-    // Успешно – перезагружаем детали словаря
     loadVocabularyDetail(window.currentVocabularyId);
   } catch (error) {
-    alert('Ошибка: ' + error.message);
+    await showNotification('error', 'Ошибка', error.message);
   }
 }
 
@@ -207,19 +239,15 @@ async function createNewItemAndReturn(text, type) {
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: text })
+    body: JSON.stringify({ text })
   });
   if (!response.ok) {
     const err = await response.json();
-    throw new Error(err.detail || 'Ошибка создания');
+    throw new Error(getErrorMessage(err));
   }
   const newItem = await response.json();
-  // Добавляем в глобальный список
-  if (type === 'word') {
-    allWords.push(newItem);
-  } else {
-    allTranslations.push(newItem);
-  }
+  if (type === 'word') allWords.push(newItem);
+  else allTranslations.push(newItem);
   return newItem;
 }
 
@@ -232,12 +260,12 @@ async function createNewItem(text, type, input, suggestionsContainer) {
     suggestionsContainer.innerHTML = '';
     suggestionsContainer.style.display = 'none';
   } catch (error) {
-    alert('Ошибка: ' + error.message);
+    await showNotification('error', 'Ошибка', error.message);
   }
 }
 
 function handleCellClick(e) {
-  console.log('handleCellClick сработал'); // отладка
+  console.log('handleCellClick сработал');
   const cell = e.target.closest('td[data-entry-id]');
   if (!cell) {
     console.log('Ячейка не найдена');
@@ -258,7 +286,6 @@ function handleCellClick(e) {
 }
 
 function makeEditableText(cell, entryId, currentId, type, currentText) {
-  // Если уже есть input, не создаём новый
   if (cell.querySelector('input')) return;
 
   const list = type === 'word' ? allWords : allTranslations;
@@ -279,7 +306,6 @@ function makeEditableText(cell, entryId, currentId, type, currentText) {
   input.focus();
   input.select();
 
-  // Фильтрация и отображение подсказок
   input.addEventListener('input', function() {
     const val = this.value.toLowerCase().trim();
     suggestionsDiv.innerHTML = '';
@@ -289,7 +315,6 @@ function makeEditableText(cell, entryId, currentId, type, currentText) {
     }
     const filtered = list.filter(item => item[textKey].toLowerCase().includes(val));
     if (filtered.length === 0) {
-      // Показываем опцию "Создать"
       const addOption = document.createElement('div');
       addOption.className = 'suggestion-item add-new';
       addOption.textContent = `Создать "${this.value}"`;
@@ -314,12 +339,10 @@ function makeEditableText(cell, entryId, currentId, type, currentText) {
     }
   });
 
-  // Обработка клавиш
   input.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
       const val = this.value.trim();
       if (val === '') return;
-      // Ищем точное совпадение
       const existing = list.find(item => item[textKey].toLowerCase() === val.toLowerCase());
       if (existing) {
         updateEntryAndCell(entryId, type, existing[idKey], existing[textKey], cell);
@@ -331,9 +354,7 @@ function makeEditableText(cell, entryId, currentId, type, currentText) {
     }
   });
 
-  // Отмена при потере фокуса (если не было выбора)
   input.addEventListener('blur', function(e) {
-    // Даём время на клик по подсказке
     setTimeout(() => {
       if (cell.querySelector('input')) {
         cancelEdit(cell, currentText, currentId, entryId, type);
@@ -355,17 +376,16 @@ function updateEntryAndCell(entryId, type, newId, newText, cell) {
     translationId = newId;
   }
 
-  // Проверяем, что все ID корректны
   if (!Number.isInteger(wordId) || wordId < 1) {
-    alert('Ошибка: неверный идентификатор слова');
+    showNotification('error', 'Ошибка', 'Неверный идентификатор слова');
     return;
   }
   if (!Number.isInteger(translationId) || translationId < 1) {
-    alert('Ошибка: неверный идентификатор перевода');
+    showNotification('error', 'Ошибка', 'Неверный идентификатор перевода');
     return;
   }
   if (!Number.isInteger(window.currentVocabularyId) || window.currentVocabularyId < 1) {
-    alert('Ошибка: неверный идентификатор словаря');
+    showNotification('error', 'Ошибка', 'Неверный идентификатор словаря');
     return;
   }
 
@@ -375,8 +395,6 @@ function updateEntryAndCell(entryId, type, newId, newText, cell) {
     vocabulary_id: window.currentVocabularyId
   };
 
-  console.log('Отправляем данные на сервер (проверены):', data);
-
   fetch(`/entries/${entryId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -385,14 +403,12 @@ function updateEntryAndCell(entryId, type, newId, newText, cell) {
   .then(response => {
     if (!response.ok) {
       return response.json().then(err => {
-        console.error('Ответ сервера с ошибкой:', err);
-        throw new Error(err.detail || 'Ошибка обновления');
+        throw new Error(getErrorMessage(err));
       });
     }
     return response.json();
   })
   .then(() => {
-    // Успешно – обновляем ячейку
     cell.innerHTML = newText;
     cell.style.position = '';
     if (type === 'word') {
@@ -403,7 +419,7 @@ function updateEntryAndCell(entryId, type, newId, newText, cell) {
     loadVocabularyDetail(window.currentVocabularyId);
   })
   .catch(error => {
-    alert('Ошибка: ' + error.message);
+    showNotification('error', 'Ошибка', error.message);
     const currentId = type === 'word' ? parseInt(cell.dataset.wordId) : parseInt(cell.dataset.translationId);
     cancelEdit(cell, cell.innerText, currentId, entryId, type);
   });
@@ -419,25 +435,22 @@ async function createNewAndUpdate(newText, entryId, type, cell) {
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Ошибка создания');
+      throw new Error(getErrorMessage(err));
     }
     const newItem = await response.json();
-    // Добавляем в глобальный список
     if (type === 'word') {
       allWords.push(newItem);
     } else {
       allTranslations.push(newItem);
     }
-    // Обновляем запись в словаре
     updateEntryAndCell(entryId, type, type === 'word' ? newItem.word_id : newItem.translation_id, newItem.text, cell);
   } catch (error) {
-    alert('Ошибка: ' + error.message);
+    await showNotification('error', 'Ошибка', error.message);
     cancelEdit(cell, cell.innerText, type === 'word' ? parseInt(cell.dataset.wordId) : parseInt(cell.dataset.translationId), entryId, type);
   }
 }
 
 function cancelEdit(cell, originalText, originalId, entryId, type) {
-  // Удаляем input и подсказки
   cell.innerHTML = originalText;
   cell.dataset.entryId = entryId;
   if (type === 'word') {
@@ -446,12 +459,22 @@ function cancelEdit(cell, originalText, originalId, entryId, type) {
     cell.dataset.translationId = originalId;
   }
   cell.dataset.type = type;
-  // Восстанавливаем обработчик клика (он уже есть на parent, но на всякий случай)
   cell.style.position = '';
 }
 
 async function deleteEntry(entryId) {
-  if (!confirm('Удалить эту запись из словаря?')) return;
+  const result = await Swal.fire({
+    title: 'Удалить запись?',
+    text: 'Вы уверены, что хотите удалить эту запись из словаря?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#3085d6',
+    confirmButtonText: 'Да, удалить',
+    cancelButtonText: 'Отмена'
+  });
+
+  if (!result.isConfirmed) return;
 
   try {
     const response = await fetch(`/entries/${entryId}`, {
@@ -459,12 +482,12 @@ async function deleteEntry(entryId) {
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Ошибка удаления');
+      throw new Error(getErrorMessage(err));
     }
-    // Успешно – перезагружаем детали словаря
+    await showNotification('success', 'Удалено!', 'Запись успешно удалена.', 1500);
     loadVocabularyDetail(window.currentVocabularyId);
   } catch (error) {
-    alert('Ошибка: ' + error.message);
+    await showNotification('error', 'Ошибка', error.message);
   }
 }
 
@@ -482,18 +505,18 @@ async function handleImportFile(input) {
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Ошибка импорта');
+      throw new Error(getErrorMessage(err));
     }
     const result = await response.json();
-    alert(`Импорт завершён:\nДобавлено: ${result.imported}\nПропущено (дубли): ${result.skipped}\nОшибок: ${result.errors.length}`);
+    await showNotification('success', 'Импорт завершён',
+      `Добавлено: ${result.imported}\nПропущено (дубли): ${result.skipped}\nОшибок: ${result.errors.length}`
+    );
     if (result.errors.length > 0) {
       console.warn('Ошибки импорта:', result.errors);
     }
-    // Перезагружаем детали словаря
     loadVocabularyDetail(window.currentVocabularyId);
   } catch (error) {
-    alert('Ошибка: ' + error.message);
+    await showNotification('error', 'Ошибка', error.message);
   }
-  // Очищаем input, чтобы можно было загрузить тот же файл повторно
   input.value = '';
 }

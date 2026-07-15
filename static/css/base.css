@@ -6,8 +6,6 @@ body {
   background: #f0f2f5;
   min-height: 100vh;
   display: block;
-  align-items: center;
-  justify-content: center;
 }
 
 /* Основной контейнер */
@@ -35,31 +33,27 @@ body {
 }
 
 /* Общие кнопки */
-.btn-submit {
-  background: #2ecc71;
-  color: white;
+.btn {
   border: none;
   padding: 10px 24px;
   border-radius: 8px;
   font-size: 16px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.2s, transform 0.2s;
+}
+.btn-submit {
+  background: #2ecc71;
+  color: white;
 }
 .btn-submit:hover { background: #27ae60; }
 
 .btn-cancel {
   background: #e74c3c;
   color: white;
-  border: none;
-  padding: 10px 24px;
-  border-radius: 8px;
-  font-size: 16px;
-  cursor: pointer;
-  transition: background 0.2s;
 }
 .btn-cancel:hover { background: #c0392b; }
 
-.btn-submit.small, .btn-cancel.small {
+.btn.small {
   padding: 6px 16px;
   font-size: 14px;
   border-radius: 6px;
@@ -103,6 +97,7 @@ body {
   color: #2c3e50;
 }
 
+/* Главная страница – центрирование */
 #page-home {
   display: flex;
   position: absolute;
@@ -113,13 +108,5 @@ body {
   max-width: 600px;
   text-align: center;
 }
-
-#page-home h1 {
-  font-size: 2.5rem;
-  margin-bottom: 10px;
-}
-
-#page-home p {
-  font-size: 1.2rem;
-  color: #7f8c8d;
-}
+#page-home h1 { font-size: 2.5rem; margin-bottom: 10px; }
+#page-home p { font-size: 1.2rem; color: #7f8c8d; }
