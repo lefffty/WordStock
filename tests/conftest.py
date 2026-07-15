@@ -362,3 +362,11 @@ def vocabulary_with_entries_page(dictionaries_page):
     card.click(force=True)
 
     yield dictionaries_page
+
+
+@pytest.fixture
+def vocabulary_with_entries_dictation_page(vocabulary_with_entries_page):
+    dictation_btn = vocabulary_with_entries_page.locator("#dictation-btn")
+    dictation_btn.click(force=True)
+
+    yield vocabulary_with_entries_page

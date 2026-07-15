@@ -431,12 +431,13 @@ function startDictation() {
     return;
   }
 
-  const container = document.getElementById('entries-section-container');
-  let html = `<div class="dictation-form">`;
+  const container = document.getElementById('page-dictionaries');
+  let html = `<div class="detail-wrapper">`;
+  html += `<div class="dictation-form">`;
   html += `<h3>Диктант</h3>`;
   html += `<p>Введите перевод для каждого слова:</p>`;
   html += `<div class="table-wrapper"><table class="words-table">`;
-  html += `<thead><tr><th>Слово</th><th>Ваш ответ</th></tr></thead><tbody>`;
+  html += `<thead><tr id="dictation-entries-header-row"><th>Слово</th><th>Ваш ответ</th></tr></thead><tbody>`;
   data.entries.forEach((entry, index) => {
     html += `<tr class="dictation-row">
       <td>${entry.word}</td>
@@ -444,7 +445,10 @@ function startDictation() {
     </tr>`;
   });
   html += `</tbody></table></div>`;
-  html += `<button class="btn btn-submit" onclick="finishDictation()">Завершить диктант</button>`;
+  html += `<button id="btn-submit" class="btn btn-submit" onclick="finishDictation()">Завершить диктант</button>`;
+  // Кнопка возврата
+  html += `<div id="back-btn" class="back-button" onclick="loadVocabularyDetail(${window.currentVocabularyId})"><i class="fas fa-arrow-left"></i></div>`;
+  html += `</div>`;
   html += `</div>`;
   container.innerHTML = html;
 }
