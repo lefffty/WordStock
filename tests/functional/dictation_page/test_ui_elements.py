@@ -60,8 +60,8 @@ def test_submit_dictation_button_is_displayed(vocabulary_with_entries_dictation_
     Ожидаемый результат:
         - Кнопка видима на странице.
     """
-    btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
-    expect(btn).to_be_visible()
+    submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
+    expect(submit_btn).to_be_visible()
 
 
 def test_table_header_is_correct(vocabulary_with_entries_dictation_page):
