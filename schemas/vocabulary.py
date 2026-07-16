@@ -2,20 +2,20 @@ from pydantic import BaseModel, Field
 from typing import List
 from datetime import datetime
 
-from core.settings import settings
+from core.constants import VOCABULARY_NAME_MAX_LENGTH, VOCABULARY_NAME_MIN_LENGTH
 
 
 class VocabularyCreate(BaseModel):
     name: str = Field(
-        min_length=settings.VOCABULARY_NAME_MIN_LENGTH,
-        max_length=settings.VOCABULARY_NAME_MAX_LENGTH,
+        min_length=VOCABULARY_NAME_MIN_LENGTH,
+        max_length=VOCABULARY_NAME_MAX_LENGTH,
     )
 
 
 class VocabularyRename(BaseModel):
     name: str = Field(
-        min_length=settings.VOCABULARY_NAME_MIN_LENGTH,
-        max_length=settings.VOCABULARY_NAME_MAX_LENGTH,
+        min_length=VOCABULARY_NAME_MIN_LENGTH,
+        max_length=VOCABULARY_NAME_MAX_LENGTH,
     )
 
 

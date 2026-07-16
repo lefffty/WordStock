@@ -1,12 +1,15 @@
 from pydantic import BaseModel, Field
 
-from core.settings import settings
+from core.constants import (
+    TRANSLATION_TEXT_MAX_LENGTH,
+    TRANSLATION_TEXT_MIN_LENGTH
+)
 
 
 class TranslationCreate(BaseModel):
     text: str = Field(
-        min_length=settings.TRANSLATION_TEXT_MIN_LENGTH,
-        max_length=settings.TRANSLATION_TEXT_MAX_LENGTH,
+        min_length=TRANSLATION_TEXT_MIN_LENGTH,
+        max_length=TRANSLATION_TEXT_MAX_LENGTH,
     )
 
 

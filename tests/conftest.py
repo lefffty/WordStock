@@ -1,4 +1,3 @@
-import os
 import re
 import subprocess
 import time
@@ -9,7 +8,7 @@ from typing import Any, Generator
 
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import StaticPool
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -34,7 +33,7 @@ from repositories.dictation import DictationRepository
 from repositories.entries import VocabularyEntriesRepository
 
 engine = create_engine(
-    settings.TEST_DATABASE_URI,
+    settings.DATABASE_URI,
     connect_args={"check_same_thread": False},
     poolclass=StaticPool,
 )
@@ -48,6 +47,8 @@ client = TestClient(app=app)
 @pytest.fixture(scope="function", autouse=True)
 def session() -> Generator[Session, Any, None]:
     sess = TestingSessionLocal()
+
+    print(settings.DATABASE_URI)
 
     def override_get_session():
         return sess
@@ -67,8 +68,6 @@ def session() -> Generator[Session, Any, None]:
 
 @pytest.fixture(scope="session")
 def test_server():
-    os.environ["DATABASE_URI"] = settings.TEST_DATABASE_URI
-
     proc = subprocess.Popen(
         [
             "uvicorn",
@@ -97,9 +96,8 @@ def test_server():
         proc.wait()
         raise RuntimeError("Тестовый сервер не запустился")
 
-    yield  # передаём управление тестам
+    yield
 
-    # Останавливаем сервер после всех тестов
     proc.terminate()
     proc.wait()
 

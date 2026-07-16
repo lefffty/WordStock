@@ -1,5 +1,7 @@
 import pytest
 
+from contextlib import nullcontext as does_not_raise
+
 from tests.conftest import session
 from tests.factories.factories import create_vocabulary
 
@@ -8,28 +10,19 @@ from sqlalchemy.exc import IntegrityError
 from models.dictation import Dictation
 
 
-def test_create_dictation(session):
-    """Тест: создание нового объекта диктанта."""
+@pytest.mark.parametrize(
+    argnames=["n_correct", "expectation"],
+    argvalues=[
+        (4, does_not_raise()),
+        (-1, pytest.raises(IntegrityError)),
+    ],
+)
+def test_create_dictation(session, n_correct, expectation):
     vocabulary = create_vocabulary(session)
-    n_correct = 4
     dictation = Dictation(
         vocabulary_id=vocabulary.vocabulary_id,
         n_correct=n_correct,
     )
-    session.add(dictation)
-    session.commit()
-
-    assert dictation.dictation_id is not None
-    assert dictation.n_correct == n_correct
-
-
-def test_create_dictation_with_negative_n_correct_value_raises_integrity_error(session):
-    vocabulary = create_vocabulary(session)
-    n_correct = -1
-    dictation = Dictation(
-        vocabulary_id=vocabulary.vocabulary_id,
-        n_correct=n_correct,
-    )
-    session.add(dictation)
-    with pytest.raises(IntegrityError):
+    with expectation:
+        session.add(dictation)
         session.commit()

@@ -9,7 +9,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from core.settings import settings
+from core.constants import DICTATION_N_CORRECT_DEFAULT
 from models.base import Base
 
 
@@ -19,7 +19,7 @@ class Dictation(Base):
     dictation_id = Column(Integer, primary_key=True, autoincrement=True)
     vocabulary_id = Column(Integer, ForeignKey("vocabulary.vocabulary_id"))
     passed_at = Column(DateTime, default=datetime.now())
-    n_correct = Column(Integer, default=settings.DICTATION_N_CORRECT_DEFAULT)
+    n_correct = Column(Integer, default=DICTATION_N_CORRECT_DEFAULT)
 
     vocabulary = relationship("Vocabulary", back_populates="dictations")
 

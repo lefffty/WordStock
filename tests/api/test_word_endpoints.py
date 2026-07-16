@@ -1,6 +1,6 @@
 from fastapi import status
 
-from core.settings import settings
+from core.constants import WORD_TEXT_MAX_LENGTH
 
 from tests.conftest import (
     client,
@@ -30,7 +30,7 @@ def test_create_word_with_empty_text_returns_422_error():
 
 def test_create_word_with_too_long_text_returns_422_error():
     data = {
-        "text": "a" * (settings.WORD_TEXT_MAX_LENGTH + 1),
+        "text": "a" * (WORD_TEXT_MAX_LENGTH + 1),
     }
 
     response = client.post("/words", json=data)

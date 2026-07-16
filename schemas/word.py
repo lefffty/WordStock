@@ -1,12 +1,12 @@
 from pydantic import BaseModel, Field
 
-from core.settings import settings
+from core.constants import WORD_TEXT_MAX_LENGTH, WORD_TEXT_MIN_LENGTH
 
 
 class WordCreate(BaseModel):
     text: str = Field(
-        min_length=settings.WORD_TEXT_MIN_LENGTH,
-        max_length=settings.WORD_TEXT_MAX_LENGTH,
+        min_length=WORD_TEXT_MIN_LENGTH,
+        max_length=WORD_TEXT_MAX_LENGTH,
     )
 
 

@@ -1,6 +1,6 @@
 from fastapi import status
 
-from core.settings import settings
+from core.constants import TRANSLATION_TEXT_MAX_LENGTH
 from tests.conftest import client, test_translations
 
 
@@ -28,7 +28,7 @@ def test_translation_create_with_empty_text_returns_422_error():
 
 def test_translation_create_with_too_long_text_returns_422_error():
     data = {
-        "text": "a" * (settings.TRANSLATION_TEXT_MAX_LENGTH + 1),
+        "text": "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
     }
 
     response = client.post("/translations", json=data)
