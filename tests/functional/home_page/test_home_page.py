@@ -164,7 +164,7 @@ def test_sidebar_toggle_by_escape():
         browser.close()
 
 
-def test_navigation_to_dictionaries():
+def test_navigation_to_dictionaries(test_server):
     """
     Тест проверяет навигацию на страницу списка словарей и возврат на главную.
 
@@ -211,7 +211,11 @@ def test_navigation_to_dictionaries():
         expect(home).not_to_be_visible()
         expect(dictionaries).to_be_visible()
 
-        page.wait_for_selector(".vocabulary-card, .vocabulary-grid", state="visible")
+        page.wait_for_selector(
+            "#vocabularies-header",
+            timeout=15000,
+            state="visible",
+        )
 
         home_menu = page.locator('[data-page="home"]')
         menu_toggle = page.locator(".menu-toggle")

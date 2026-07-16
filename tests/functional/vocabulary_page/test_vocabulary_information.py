@@ -114,7 +114,7 @@ def test_entries_rows_are_displayed_for_vocabulary_with_entries_on_vocabulary_de
         - В таблице записей есть хотя бы одна строка.
     """
     entries_rows = vocabulary_with_entries_and_dictations_page.locator(
-        "#vocab-entry-row"
+        ".vocab-entry-row"
     )
     expect(entries_rows).not_to_be_empty()
 
@@ -137,7 +137,7 @@ def test_entries_rows_count_is_valid_for_vocabulary_with_entries_on_vocabulary_d
         - В таблице ровно одна строка (соответствует созданной записи).
     """
     entries_rows = vocabulary_with_entries_and_dictations_page.locator(
-        "#vocab-entry-row"
+        ".vocab-entry-row"
     )
     expect(entries_rows).to_have_count(1)
 
@@ -161,7 +161,7 @@ def test_entries_count_empty_message_is_displayed_for_vocabulary_without_entries
         - Таблица записей пуста.
         - Отображается сообщение "В этом словаре нет слов."
     """
-    entries_rows = vocabulary_without_entries_page.locator("#vocab-entry-row")
+    entries_rows = vocabulary_without_entries_page.locator(".vocab-entry-row")
     expect(entries_rows).to_have_count(0)
 
     empty_message = vocabulary_without_entries_page.locator("#vocab-no-entries-message")
@@ -240,7 +240,7 @@ def test_dictations_is_displayed_for_vocabulary_with_dictations_on_vocabulary_de
         - В таблице диктантов есть одна строка.
     """
     dictations = vocabulary_with_entries_and_dictations_page.locator(
-        "#vocab-dictation-row"
+        ".vocab-dictation-row"
     )
     expect(dictations).not_to_be_empty()
     expect(dictations).to_have_count(1)
@@ -287,7 +287,7 @@ def test_entries_table_has_correct_rows_data_for_vocabulary_with_entries_on_voca
         - Первая ячейка содержит текст "word".
         - Вторая ячейка содержит текст "слово".
     """
-    rows_id = "#vocab-entry-row"
+    rows_id = ".vocab-entry-row"
     first_row = vocabulary_with_entries_and_dictations_page.locator(rows_id).first
     columns = first_row.locator("td")
     expect(columns.nth(0)).to_have_text("word")
@@ -314,7 +314,7 @@ def test_dictations_table_has_correct_rows_data_for_vocabulary_with_dictations_o
         - Вторая ячейка содержит текст "1".
         - Четвёртая ячейка содержит текст "100%".
     """
-    rows_id = "#vocab-dictation-row"
+    rows_id = ".vocab-dictation-row"
     first_row = vocabulary_with_entries_and_dictations_page.locator(rows_id).first
     columns = first_row.locator("td")
     expect(columns.nth(0)).to_have_text("1")
