@@ -1,11 +1,7 @@
 from fastapi import status
 
-from core.constants import WORD_TEXT_MAX_LENGTH
-
-from tests.conftest import (
-    client,
-    test_words,
-)
+from src.core.constants import WORD_TEXT_MAX_LENGTH
+from .conftest import client
 
 
 def test_create_word():

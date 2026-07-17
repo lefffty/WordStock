@@ -1,7 +1,7 @@
 from tests.conftest import session
 from tests.factories.factories import create_vocabulary, create_word, create_translation
 
-from models.entries import VocabularyEntry
+from src.models import VocabularyEntry
 
 
 def test_create_vocabulary_entry(session):

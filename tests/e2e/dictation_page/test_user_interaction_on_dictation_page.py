@@ -1,7 +1,5 @@
 from playwright.sync_api import expect
 
-from tests.conftest import vocabulary_with_entries_dictation_page
-
 
 def test_back_button_redirects_to_vocabulary_detail_page(
     vocabulary_with_entries_dictation_page,

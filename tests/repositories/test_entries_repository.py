@@ -1,6 +1,5 @@
 import pytest
 
-from tests.conftest import entries_repo, session
 from tests.factories.factories import (
     create_word,
     create_translation,
@@ -8,8 +7,8 @@ from tests.factories.factories import (
     create_entry,
 )
 
-from schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
-from core.exceptions import NotFoundError, ValidationError
+from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
+from src.core.exceptions import NotFoundError
 
 
 def test_create_entry_is_successful(session, entries_repo):

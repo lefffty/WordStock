@@ -1,12 +1,12 @@
 from fastapi import status
 
-from tests.conftest import client, session
 from tests.factories.factories import (
     create_word,
     create_translation,
     create_vocabulary,
     create_entry,
 )
+from .conftest import client
 
 
 def _unique_suffix():

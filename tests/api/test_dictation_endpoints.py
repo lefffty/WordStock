@@ -1,10 +1,6 @@
 from fastapi import status
 
-from tests.conftest import (
-    client,
-    test_vocabulary_with_entries,
-    test_vocabulary_without_entries,
-)
+from .conftest import client
 
 
 def test_dictation_submit_is_successful_for_vocabulary_with_entries(

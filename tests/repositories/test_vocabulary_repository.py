@@ -1,7 +1,6 @@
 import re
 import pytest
 
-from tests.conftest import test_vocabulary_with_entries, test_vocabulary_without_entries
 from tests.factories.factories import (
     create_vocabulary,
     create_entry,
@@ -9,16 +8,17 @@ from tests.factories.factories import (
     create_translation,
 )
 
-from repositories.entries import VocabularyEntriesRepository
+from src.repositories.entries import VocabularyEntriesRepository
 
-from schemas.vocabulary import VocabularyCreate
+from src.schemas.vocabulary import VocabularyCreate
 
-from models.word import Word
-from models.translation import Translation
-from models.dictation import Dictation
-from models.entries import VocabularyEntry
-from models.vocabulary import Vocabulary
-from core.exceptions import NotFoundError, ValidationError
+from src.models.word import Word
+from src.models.translation import Translation
+from src.models.dictation import Dictation
+from src.models.entries import VocabularyEntry
+from src.models.vocabulary import Vocabulary
+
+from src.core.exceptions import NotFoundError, ValidationError
 
 
 def test_create_vocabulary_with_new_name(vocabulary_repo):
@@ -731,8 +731,7 @@ def test_load_successful(session, vocabulary_repo):
     assert report["skipped"] == 0
     assert report["errors"] == []
 
-    # Проверяем, что запись действительно создана
-    from repositories.entries import VocabularyEntriesRepository
+    from src.repositories.entries import VocabularyEntriesRepository
 
     entries_repo = VocabularyEntriesRepository(session)
     entries_count = entries_repo.get_entries_count(vocabulary.vocabulary_id)
@@ -826,7 +825,7 @@ def test_load_with_empty_data(session, vocabulary_repo):
     assert report["skipped"] == 0
     assert report["errors"] == []
 
-    from repositories.entries import VocabularyEntriesRepository
+    from src.repositories.entries import VocabularyEntriesRepository
 
     entries_repo = VocabularyEntriesRepository(session)
     entries_count = entries_repo.get_entries_count(vocabulary.vocabulary_id)

@@ -1,6 +1,6 @@
 from tests.conftest import session
 
-from models.word import Word
+from src.models import Word
 
 
 def test_create_word(session):

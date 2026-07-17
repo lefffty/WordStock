@@ -1,10 +1,5 @@
 from playwright.sync_api import expect
 
-from tests.conftest import (
-    vocabulary_without_entries_page,
-    vocabulary_with_entries_page as vocabulary_with_entries_and_dictations_page,
-)
-
 
 def test_header_with_vocabulary_name_is_displayed_on_vocabulary_detail_page(
     vocabulary_with_entries_and_dictations_page,

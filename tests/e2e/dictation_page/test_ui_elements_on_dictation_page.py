@@ -1,7 +1,5 @@
 from playwright.sync_api import expect
 
-from tests.conftest import vocabulary_with_entries_dictation_page
-
 
 def test_header_and_help_text_are_displayed(vocabulary_with_entries_dictation_page):
     """

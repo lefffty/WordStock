@@ -14,6 +14,7 @@ dependencies = [
     "jinja2>=3.1.6",
     "loguru>=0.7.3",
     "playwright>=1.61.0",
+    "pydantic>=2.13.4",
     "pydantic-settings>=2.14.2",
     "pyinstaller>=6.21.0",
     "pytest==8.4",
@@ -22,6 +23,8 @@ dependencies = [
     "pytest-playwright>=0.8.0",
     "python-multipart>=0.0.32",
     "pywebview>=6.2.1",
+    "requests>=2.34.2",
     "sqlalchemy>=2.0.51",
+    "uliweb-alembic>=0.6.9",
     "uvicorn>=0.50.2",
 ]

@@ -1,6 +1,6 @@
 from tests.conftest import session
 
-from models.vocabulary import Vocabulary
+from src.models import Vocabulary
 
 
 def test_create_vocabulary(session):

@@ -1,7 +1,5 @@
 from playwright.sync_api import expect
 
-from tests.conftest import dictionaries_page
-
 
 def test_vocabulary_card_contains_valid_data(dictionaries_page):
     """

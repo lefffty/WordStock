@@ -1,7 +1,7 @@
 from fastapi import status
 
-from core.constants import TRANSLATION_TEXT_MAX_LENGTH
-from tests.conftest import client, test_translations
+from src.core.constants import TRANSLATION_TEXT_MAX_LENGTH
+from .conftest import client
 
 
 def test_translation_create():

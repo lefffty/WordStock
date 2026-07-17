@@ -1,6 +1,6 @@
 from tests.conftest import session
 
-from models.translation import Translation
+from src.models.translation import Translation
 
 
 def test_create_translation(session):

@@ -2,7 +2,7 @@ import pytest
 
 from pydantic import ValidationError
 
-from schemas.dictation import DictationCreate
+from src.schemas.dictation import DictationCreate
 
 
 def test_dictation_create_schema_does_not_raises_validation_error():

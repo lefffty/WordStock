@@ -7,7 +7,7 @@ from tests.factories.factories import create_vocabulary
 
 from sqlalchemy.exc import IntegrityError
 
-from models.dictation import Dictation
+from src.models.dictation import Dictation
 
 
 @pytest.mark.parametrize(

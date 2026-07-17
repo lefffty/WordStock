@@ -1,5 +1,4 @@
-from tests.conftest import word_repo
-from schemas.word import WordCreate
+from src.schemas.word import WordCreate
 
 
 def test_create_word(word_repo):

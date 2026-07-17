@@ -3,13 +3,8 @@ import io
 
 from fastapi import status
 
-from models.entries import VocabularyEntry
-
-from tests.conftest import (
-    test_vocabulary_without_entries,
-    test_vocabulary_with_entries,
-    client,
-)
+from src.models import VocabularyEntry
+from .conftest import client
 
 
 def test_vocabularies_list_returns_empty_list_if_there_is_no_vocabularies():

@@ -1,5 +1,4 @@
-from tests.conftest import translation_repo
-from schemas.translation import TranslationCreate
+from src.schemas.translation import TranslationCreate
 
 
 def test_translation_create(translation_repo):

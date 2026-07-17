@@ -1,7 +1,5 @@
 from playwright.sync_api import expect
 
-from tests.conftest import dictionaries_page, empty_dictionaries_page
-
 
 def test_header_is_displayed(dictionaries_page):
     """

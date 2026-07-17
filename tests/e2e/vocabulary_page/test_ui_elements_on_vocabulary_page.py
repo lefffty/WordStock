@@ -1,7 +1,5 @@
 from playwright.sync_api import expect
 
-from tests.conftest import vocabulary_without_entries_page, vocabulary_with_entries_page
-
 
 def test_back_button_is_displayed(vocabulary_without_entries_page):
     """
@@ -113,7 +111,7 @@ def test_import_button_is_displayed(vocabulary_without_entries_page):
 
 
 def test_start_dictation_button_is_displayed_for_vocabulary_with_entries(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что кнопка «Диктант» отображается для словаря с записями.
@@ -129,5 +127,5 @@ def test_start_dictation_button_is_displayed_for_vocabulary_with_entries(
     Ожидаемый результат:
         - Кнопка «Диктант» видима, так как есть слова для проверки.
     """
-    dict_btn = vocabulary_with_entries_page.locator("#dictation-btn")
+    dict_btn = vocabulary_with_entries_and_dictations_page.locator("#dictation-btn")
     expect(dict_btn).to_be_visible()

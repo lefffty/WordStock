@@ -9,14 +9,10 @@ from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from time import time, sleep
 
-from api.v1.endpoints import translations
-from api.v1.endpoints import vocabulary
-from api.v1.endpoints import words
-from api.v1.endpoints import entries
-from api.v1.endpoints import dictation
+from src.api.v1.endpoints import vocabulary, entries, translations, words, dictation
 
-from core.db import init_db
-from core.utils import resource_path
+from src.core.db import init_db
+from src.core.utils import resource_path
 
 templates = Jinja2Templates(directory=resource_path("templates"))
 

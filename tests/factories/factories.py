@@ -1,9 +1,9 @@
 from tests.conftest import session
 
-from models.translation import Translation
-from models.word import Word
-from models.vocabulary import Vocabulary
-from models.entries import VocabularyEntry
+from src.models.translation import Translation
+from src.models import Word
+from src.models import Vocabulary
+from src.models import VocabularyEntry
 
 
 def create_vocabulary(session, name="vocabulary"):

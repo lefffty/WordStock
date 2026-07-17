@@ -5,10 +5,8 @@ import time
 
 from playwright.sync_api import expect
 
-from tests.conftest import vocabulary_without_entries_page, vocabulary_with_entries_page
 
-
-def test_back_button_navigates_to_vocabulary_list(vocabulary_with_entries_page):
+def test_back_button_navigates_to_vocabulary_list(vocabulary_with_entries_and_dictations_page):
     """
     Проверяет, что клик по кнопке «Назад» (стрелка влево) возвращает пользователя
     на страницу со списком словарей.
@@ -23,12 +21,12 @@ def test_back_button_navigates_to_vocabulary_list(vocabulary_with_entries_page):
     Ожидаемый результат:
         - Заголовок страницы списка словарей (#vocabularies-header) становится видимым.
     """
-    back_btn = vocabulary_with_entries_page.locator("#back-btn")
+    back_btn = vocabulary_with_entries_and_dictations_page.locator("#back-btn")
     expect(back_btn).to_be_visible()
 
     back_btn.click(force=True)
 
-    header = vocabulary_with_entries_page.locator("#vocabularies-header")
+    header = vocabulary_with_entries_and_dictations_page.locator("#vocabularies-header")
     expect(header).to_be_visible()
 
 
@@ -192,7 +190,7 @@ def test_submitting_deletion_on_modal_window_redirects_on_vocabulary_list_page(
     expect(header).to_have_text(" Мои словари")
 
 
-def test_clicking_on_delete_entry_icon_opens_modal_window(vocabulary_with_entries_page):
+def test_clicking_on_delete_entry_icon_opens_modal_window(vocabulary_with_entries_and_dictations_page):
     """
     Проверяет, что клик по иконке удаления записи открывает модальное окно подтверждения.
 
@@ -206,21 +204,21 @@ def test_clicking_on_delete_entry_icon_opens_modal_window(vocabulary_with_entrie
     Ожидаемый результат:
         - Модальное окно .swal2-modal становится видимым.
     """
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    row = vocabulary_with_entries_page.locator(".vocab-entry-row").first
+    row = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").first
     delete_entry_btn = row.locator(".delete-entry-btn")
     delete_entry_btn.wait_for(timeout=15000, state="visible")
     delete_entry_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".swal2-modal", state="visible", timeout=10000
     )
 
 
 def test_rejecting_on_deleting_entry_does_not_decrease_entries_count(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отмена удаления записи (кнопка "Отмена" в модалке) не изменяет количество записей.
@@ -237,31 +235,31 @@ def test_rejecting_on_deleting_entry_does_not_decrease_entries_count(
     Ожидаемый результат:
         - Количество записей после отмены равно начальному.
     """
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_before = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
 
-    row = vocabulary_with_entries_page.locator(".vocab-entry-row").first
+    row = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").first
     delete_entry_btn = row.locator(".delete-entry-btn")
     delete_entry_btn.wait_for(state="visible", timeout=15000)
     delete_entry_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".swal2-modal", state="visible", timeout=10000
     )
-    vocabulary_with_entries_page.locator(".swal2-cancel").click()
+    vocabulary_with_entries_and_dictations_page.locator(".swal2-cancel").click()
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".swal2-modal", state="hidden", timeout=10000
     )
 
-    entries_after = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
     assert entries_after == entries_before
 
 
 def test_submitting_on_deleting_entry_decreases_entries_count(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что подтверждение удаления записи (кнопка "Да" в модалке) уменьшает количество записей на 1.
@@ -278,31 +276,31 @@ def test_submitting_on_deleting_entry_decreases_entries_count(
     Ожидаемый результат:
         - Количество записей уменьшается на 1.
     """
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_before = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
 
-    row = vocabulary_with_entries_page.locator(".vocab-entry-row").first
+    row = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").first
     delete_entry_btn = row.locator(".delete-entry-btn")
     delete_entry_btn.wait_for(state="visible", timeout=15000)
     delete_entry_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".swal2-modal", state="visible", timeout=10000
     )
-    vocabulary_with_entries_page.locator(".swal2-confirm").click()
+    vocabulary_with_entries_and_dictations_page.locator(".swal2-confirm").click()
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".swal2-modal", state="hidden", timeout=10000
     )
 
-    entries_after = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
     assert entries_after == entries_before - 1
 
 
 def test_add_entry_form_was_appeared_when_clicking_on_add_word_button(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что клик по кнопке «Добавить слово» открывает форму добавления записи
@@ -321,11 +319,11 @@ def test_add_entry_form_was_appeared_when_clicking_on_add_word_button(
         - Поля ввода #new-word-input, #new-translation-input видимы.
         - Кнопки #cancel-entry-btn и #save-entry-btn видимы.
     """
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(timeout=15000, state="visible")
     add_btn.click(force=True)
 
-    form = vocabulary_with_entries_page.locator("#add-entry-form")
+    form = vocabulary_with_entries_and_dictations_page.locator("#add-entry-form")
     form.wait_for(timeout=15000, state="visible")
 
     new_word_field = form.locator("#new-word-input")
@@ -344,7 +342,7 @@ def test_add_entry_form_was_appeared_when_clicking_on_add_word_button(
 
 
 def test_cancelling_adding_of_entry_does_not_change_entries_count_and_form_disappears(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отмена добавления записи (кнопка «Отмена» в форме) закрывает форму
@@ -362,30 +360,30 @@ def test_cancelling_adding_of_entry_does_not_change_entries_count_and_form_disap
         - Количество записей остаётся прежним.
         - Форма становится невидимой.
     """
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_before = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
 
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    form = vocabulary_with_entries_page.locator("#add-entry-form")
+    form = vocabulary_with_entries_and_dictations_page.locator("#add-entry-form")
     form.wait_for(state="visible", timeout=15000)
 
-    cancel_btn = vocabulary_with_entries_page.locator("#cancel-entry-btn")
+    cancel_btn = vocabulary_with_entries_and_dictations_page.locator("#cancel-entry-btn")
     cancel_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_after = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
     assert entries_after == entries_before
 
 
 def test_submitting_form_with_correct_data_increases_entries_count(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отправка формы с валидными данными (слово + перевод) увеличивает количество записей на 1.
@@ -401,13 +399,13 @@ def test_submitting_form_with_correct_data_increases_entries_count(
     Ожидаемый результат:
         - Количество записей увеличивается на 1.
     """
-    entries_before = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
 
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    form = vocabulary_with_entries_page.locator("#add-entry-form")
+    form = vocabulary_with_entries_and_dictations_page.locator("#add-entry-form")
     form.wait_for(state="visible", timeout=15000)
 
     new_word_field = form.locator("#new-word-input")
@@ -424,13 +422,13 @@ def test_submitting_form_with_correct_data_increases_entries_count(
     expect(submit_creation).to_be_visible()
     submit_creation.click(force=True)
 
-    entries_after = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
 
     assert entries_after == entries_before + 1
 
 
 def test_submitting_form_with_empty_word_data_displays_word_error(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отправка формы с пустым полем "Слово" отображает ошибку под этим полем.
@@ -446,33 +444,33 @@ def test_submitting_form_with_empty_word_data_displays_word_error(
     Ожидаемый результат:
         - Появляется элемент #word-error с текстом ошибки.
     """
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
     new_word_input.wait_for(timeout=15000, state="visible")
 
-    new_translation_input = vocabulary_with_entries_page.locator(
+    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-translation-input"
     )
     new_translation_input.wait_for(timeout=15000, state="visible")
     new_translation_input.fill("Some translation")
 
-    submit_btn = vocabulary_with_entries_page.locator("#save-entry-btn")
+    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
     submit_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         "#word-error",
         timeout=15000,
         state="visible",
     )
-    word_error = vocabulary_with_entries_page.locator("#word-error")
+    word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
     expect(word_error).not_to_be_empty()
 
 
 def test_submitting_form_with_empty_translation_data_displays_translation_error(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отправка формы с пустым полем "Перевод" отображает ошибку под этим полем.
@@ -488,33 +486,33 @@ def test_submitting_form_with_empty_translation_data_displays_translation_error(
     Ожидаемый результат:
         - Появляется элемент #translation-error с текстом ошибки.
     """
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("Some word")
 
-    new_translation_input = vocabulary_with_entries_page.locator(
+    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-translation-input"
     )
     new_translation_input.wait_for(timeout=15000, state="visible")
 
-    submit_btn = vocabulary_with_entries_page.locator("#save-entry-btn")
+    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
     submit_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         "#translation-error",
         timeout=15000,
         state="visible",
     )
-    translation_error = vocabulary_with_entries_page.locator("#translation-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
     expect(translation_error).not_to_be_empty()
 
 
 def test_submitting_new_entry_form_with_too_long_word_data_displays_word_error(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отправка формы со словом, превышающим максимальную длину,
@@ -532,34 +530,34 @@ def test_submitting_new_entry_form_with_too_long_word_data_displays_word_error(
     Ожидаемый результат:
         - Появляется элемент #word-error с текстом ошибки.
     """
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("a" * 101)
 
-    new_translation_input = vocabulary_with_entries_page.locator(
+    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-translation-input"
     )
     new_translation_input.wait_for(timeout=15000, state="visible")
     new_translation_input.fill("Some translation")
 
-    submit_btn = vocabulary_with_entries_page.locator("#save-entry-btn")
+    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
     submit_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         "#word-error",
         timeout=15000,
         state="visible",
     )
-    word_error = vocabulary_with_entries_page.locator("#word-error")
+    word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
     expect(word_error).not_to_be_empty()
 
 
 def test_submitting_new_entry_form_with_too_long_translation_data_displays_translation_error(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отправка формы с переводом, превышающим максимальную длину,
@@ -577,34 +575,34 @@ def test_submitting_new_entry_form_with_too_long_translation_data_displays_trans
     Ожидаемый результат:
         - Появляется элемент #translation-error с текстом ошибки.
     """
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("a" * 10)
 
-    new_translation_input = vocabulary_with_entries_page.locator(
+    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-translation-input"
     )
     new_translation_input.wait_for(timeout=15000, state="visible")
     new_translation_input.fill("a" * 101)
 
-    submit_btn = vocabulary_with_entries_page.locator("#save-entry-btn")
+    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
     submit_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         "#translation-error",
         timeout=15000,
         state="visible",
     )
-    translation_error = vocabulary_with_entries_page.locator("#translation-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
     expect(translation_error).not_to_be_empty()
 
 
 def test_submitting_with_empty_fields_data_displays_word_and_translation_errors(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отправка формы с пустыми полями "Слово" и "Перевод" одновременно
@@ -620,36 +618,36 @@ def test_submitting_with_empty_fields_data_displays_word_and_translation_errors(
     Ожидаемый результат:
         - Появляются элементы #word-error и #translation-error, оба не пустые.
     """
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
     new_word_input.wait_for(timeout=15000, state="visible")
 
-    new_translation_input = vocabulary_with_entries_page.locator(
+    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-translation-input"
     )
     new_translation_input.wait_for(timeout=15000, state="visible")
 
-    submit_btn = vocabulary_with_entries_page.locator("#save-entry-btn")
+    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
     submit_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         "#word-error",
         timeout=15000,
         state="visible",
     )
 
-    word_error = vocabulary_with_entries_page.locator("#word-error")
-    translation_error = vocabulary_with_entries_page.locator("#translation-error")
+    word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
 
     expect(word_error).not_to_be_empty()
     expect(translation_error).not_to_be_empty()
 
 
 def test_submitting_with_too_long_fields_data_displays_word_and_translation_errors(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что отправка формы с обоими полями, превышающими максимальную длину,
@@ -667,37 +665,37 @@ def test_submitting_with_too_long_fields_data_displays_word_and_translation_erro
     Ожидаемый результат:
         - Появляются элементы #word-error и #translation-error, оба не пустые.
     """
-    add_btn = vocabulary_with_entries_page.locator("#add-entry-btn")
+    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("a" * 101)
 
-    new_translation_input = vocabulary_with_entries_page.locator(
+    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-translation-input"
     )
     new_translation_input.wait_for(timeout=15000, state="visible")
     new_translation_input.fill("a" * 101)
 
-    submit_btn = vocabulary_with_entries_page.locator("#save-entry-btn")
+    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
     submit_btn.click(force=True)
 
-    vocabulary_with_entries_page.wait_for_selector(
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
         "#word-error",
         timeout=15000,
         state="visible",
     )
 
-    word_error = vocabulary_with_entries_page.locator("#word-error")
-    translation_error = vocabulary_with_entries_page.locator("#translation-error")
+    word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
 
     expect(word_error).not_to_be_empty()
     expect(translation_error).not_to_be_empty()
 
 
-def test_import_with_valid_shows_modal_window(vocabulary_with_entries_page):
+def test_import_with_valid_shows_modal_window(vocabulary_with_entries_and_dictations_page):
     """
     Проверяет, что после успешного импорта валидного JSON-файла появляется модальное окно.
 
@@ -724,19 +722,19 @@ def test_import_with_valid_shows_modal_window(vocabulary_with_entries_page):
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    import_btn = vocabulary_with_entries_page.locator("#import-btn")
+    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
-    with vocabulary_with_entries_page.expect_file_chooser() as fc_info:
+    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
         import_btn.click(force=True)
 
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    modal_window = vocabulary_with_entries_page.locator(".swal2-modal")
+    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
     expect(modal_window).to_be_visible()
 
 
-def test_import_with_empty_json_array(vocabulary_with_entries_page):
+def test_import_with_empty_json_array(vocabulary_with_entries_and_dictations_page):
     """
     Проверяет, что импорт пустого JSON-массива показывает модальное окно
     с отчётом: добавлено 0, пропущено 0, ошибок 0.
@@ -760,15 +758,15 @@ def test_import_with_empty_json_array(vocabulary_with_entries_page):
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    import_btn = vocabulary_with_entries_page.locator("#import-btn")
+    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
-    with vocabulary_with_entries_page.expect_file_chooser() as fc_info:
+    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
         import_btn.click(force=True)
 
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    modal_window = vocabulary_with_entries_page.locator(".swal2-modal")
+    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
     expect(modal_window).to_be_visible()
 
     window_title = modal_window.locator(".swal2-title")
@@ -780,7 +778,7 @@ def test_import_with_empty_json_array(vocabulary_with_entries_page):
 
 
 def test_import_with_existing_duplicates(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что при импорте пары, которая уже существует в словаре,
@@ -807,15 +805,15 @@ def test_import_with_existing_duplicates(
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    import_btn = vocabulary_with_entries_page.locator("#import-btn")
+    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
-    with vocabulary_with_entries_page.expect_file_chooser() as fc_info:
+    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
         import_btn.click(force=True)
 
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    modal_window = vocabulary_with_entries_page.locator(".swal2-modal")
+    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
     expect(modal_window).to_be_visible()
 
     window_title = modal_window.locator(".swal2-title")
@@ -827,7 +825,7 @@ def test_import_with_existing_duplicates(
 
 
 def test_import_with_duplicates_within_file(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что при импорте файла с дублирующимися парами внутри него
@@ -853,15 +851,15 @@ def test_import_with_duplicates_within_file(
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    import_btn = vocabulary_with_entries_page.locator("#import-btn")
+    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
-    with vocabulary_with_entries_page.expect_file_chooser() as fc_info:
+    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
         import_btn.click(force=True)
 
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    modal_window = vocabulary_with_entries_page.locator(".swal2-modal")
+    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
 
     window_title = modal_window.locator(".swal2-title")
     expect(window_title).to_have_text("Импорт завершён")
@@ -929,7 +927,7 @@ def test_import_into_empty_vocabulary(vocabulary_without_entries_page):
 
 
 def test_import_with_valid_data_shows_valid_import_information(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что модальное окно импорта содержит корректную информацию
@@ -955,15 +953,15 @@ def test_import_with_valid_data_shows_valid_import_information(
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    import_btn = vocabulary_with_entries_page.locator("#import-btn")
+    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
-    with vocabulary_with_entries_page.expect_file_chooser() as fc_info:
+    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
         import_btn.click(force=True)
 
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    modal_window = vocabulary_with_entries_page.locator(".swal2-modal")
+    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
     modal_window.wait_for(
         timeout=15000,
         state="visible",
@@ -977,7 +975,7 @@ def test_import_with_valid_data_shows_valid_import_information(
 
 
 def test_import_with_invalid_data_show_valid_import_information(
-    vocabulary_with_entries_page,
+    vocabulary_with_entries_and_dictations_page,
 ):
     """
     Проверяет, что при импорте данных с отсутствующим полем (например, "translation")
@@ -1003,15 +1001,15 @@ def test_import_with_invalid_data_show_valid_import_information(
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    import_btn = vocabulary_with_entries_page.locator("#import-btn")
+    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
-    with vocabulary_with_entries_page.expect_file_chooser() as fc_info:
+    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
         import_btn.click(force=True)
 
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    modal_window = vocabulary_with_entries_page.locator(".swal2-modal")
+    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
     modal_window.wait_for(
         timeout=15000,
         state="visible",
@@ -1024,7 +1022,7 @@ def test_import_with_invalid_data_show_valid_import_information(
     expect(window_text).to_have_text("Добавлено: 0 Пропущено (дубли): 0 Ошибок: 1")
 
 
-def test_import_with_valid_data_increases_entries_count(vocabulary_with_entries_page):
+def test_import_with_valid_data_increases_entries_count(vocabulary_with_entries_and_dictations_page):
     """
     Проверяет, что после успешного импорта валидного JSON-файла количество записей в словаре
     увеличивается на число импортированных пар.
@@ -1051,17 +1049,17 @@ def test_import_with_valid_data_increases_entries_count(vocabulary_with_entries_
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    entries_before = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
 
-    import_btn = vocabulary_with_entries_page.locator("#import-btn")
+    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
-    with vocabulary_with_entries_page.expect_file_chooser() as fc_info:
+    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
         import_btn.click(force=True)
 
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    entries_after = vocabulary_with_entries_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
 
     assert entries_before + 1 == entries_after
 

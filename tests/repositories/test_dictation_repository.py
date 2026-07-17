@@ -1,10 +1,8 @@
 import pytest
 import re
 
-from tests.conftest import test_vocabulary_with_entries, test_vocabulary_without_entries
-
-from schemas.dictation import DictationCreate
-from core.exceptions import NotFoundError, ValidationError
+from src.schemas.dictation import DictationCreate
+from src.core.exceptions import NotFoundError, ValidationError
 
 
 def test_create_dictation_is_successful(dictation_repo, test_vocabulary_with_entries):
