@@ -36,3 +36,15 @@ class EmptyVocabularyError(ValidationError):
 
 class InvalidNCorrectError(ValidationError):
     """Исключение выбрасывается, когда значение n_correct превышает общее количество слов в словаре."""
+
+
+class UniqueConstraintError(Exception):
+    """Выбрасывается при нарушении уникальности поля или комбинации полей."""
+
+
+class WordTextUniqueConstraintError(UniqueConstraintError):
+    """Выбрасывается при нарушении уникальности поля "text" в таблице "Word"."""
+
+
+class TranslationTextUniqueConstraintError(UniqueConstraintError):
+    """Выбрасывается при нарушении уникальности поля "text" в таблице "Translation"."""

@@ -18,6 +18,21 @@ class DictationRepository:
         self._session = session
 
     def create(self, data: DictationCreate) -> DictationModel:
+        """
+        Создает новый диктант в базе данных
+
+        Аргументы:
+            data (DictationCreate): схема с полями "vocabulary_id" (идентификатор слова)
+                и "n_correct" (количество правильных ответов)
+
+        Возвращает:
+            DictationModel: созданный объект диктанта
+
+        Исключения:
+            - VocabularyNotFoundError: Если словаря с таким ID не существует
+            - EmptyVocabularyError: Если словарь пустой
+            - InvalidNCorrectError: Если указано неправильное количество правильных ответов больше, чем количество слов в словаре
+        """
         entries_repo = VocabularyEntriesRepository(self._session)
         vocabulary_repo = VocabularyRepository(self._session)
 
@@ -45,12 +60,33 @@ class DictationRepository:
         return dictation
 
     def get_by_id(self, dictation_id: int) -> DictationModel | None:
+        """
+        Получает диктант по ID
+
+        Аргументы:
+            dictation_id (int): идентификатор диктанта
+
+        Возвращает:
+            DictationModel | None: Возвращает DictationModel если запись с заданным ID был найден, None - если нет
+        """
         dictation = self._session.execute(
             select(DictationModel).where(DictationModel.dictation_id == dictation_id)
         )
         return dictation.scalars().first()
 
     def delete(self, dictation_id: int) -> None:
+        """
+        Удаляет словарь с выбранным ID
+
+        Аргументы:
+            dictation_id (int): идентификатор диктанта
+
+        Возвращает:
+            None
+
+        Исключения:
+            DictationNotFoundError: Если диктанта с таким ID не существует
+        """
         dictation = self.get_by_id(dictation_id)
 
         if not dictation:

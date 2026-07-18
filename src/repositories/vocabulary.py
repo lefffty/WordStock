@@ -22,12 +22,28 @@ class VocabularyRepository:
         self._session = session
 
     def get_vocabularies_names(self):
+        """
+        Возвращает список названий всех словарей, отсортированных по идентификатору.
+
+        Возвращает:
+            List[str]: Список строк с названиями словарей.
+        """
         result = self._session.execute(
             select(VocabularyModel).order_by(VocabularyModel.vocabulary_id)
         )
         return [r.name for r in result.scalars().all()]
 
     def list(self) -> Sequence[Any]:
+        """
+        Возвращает список всех словарей с количеством слов в каждом.
+
+        Возвращает:
+            Sequence[RowMapping]: Список строк, каждая из которых содержит поля:
+                - vocabulary_id (int)
+                - name (str)
+                - created_at (datetime)
+                - words_count (int) – количество записей (слов) в словаре.
+        """
         stmt = (
             select(
                 VocabularyModel.vocabulary_id,
@@ -45,6 +61,19 @@ class VocabularyRepository:
         return self._session.execute(stmt).mappings().all()
 
     def create(self, data: VocabularyCreateSchema):
+        """
+        Создаёт новый словарь в базе данных.
+
+        Аргументы:
+            data (VocabularyCreateSchema): Схема с полем "name" (название словаря).
+
+        Возвращает:
+            VocabularyModel: Созданный объект словаря с заполненными полями
+                (vocabulary_id, name, created_at).
+
+        Исключения:
+            VocabularyNameNotUniqueError: Если словарь с таким названием уже существует.
+        """
         vocabularies_names = self.get_vocabularies_names()
 
         if data.name in vocabularies_names:
@@ -59,6 +88,15 @@ class VocabularyRepository:
         return vocabulary
 
     def get_by_id(self, vocabulary_id: int) -> VocabularyModel | None:
+        """
+        Возвращает словарь по его идентификатору.
+
+        Аргументы:
+            vocabulary_id (int): Уникальный идентификатор словаря.
+
+        Возвращает:
+            VocabularyModel | None: Объект словаря, если найден, иначе None.
+        """
         vocabulary = self._session.execute(
             select(VocabularyModel).where(
                 VocabularyModel.vocabulary_id == vocabulary_id
@@ -67,6 +105,24 @@ class VocabularyRepository:
         return vocabulary.scalar()
 
     def get(self, vocabulary_id: int) -> dict | None:
+        """
+        Возвращает полную информацию о словаре, включая его записи (слова и переводы)
+        и историю диктантов.
+
+        Аргументы:
+            vocabulary_id (int): Идентификатор словаря.
+
+        Возвращает:
+            dict: Словарь с полями:
+                - vocabulary_id (int)
+                - name (str)
+                - created_at (datetime)
+                - entries (list[dict]) – список записей, каждая с полями entry_id, word, translation.
+                - dictations (list[dict]) – список диктантов с полями dictation_id, n_correct, passed_at.
+
+        Исключения:
+            VocabularyNotFoundError: Если словарь с указанным ID не найден.
+        """
         stmt = (
             select(VocabularyModel)
             .options(
@@ -108,6 +164,16 @@ class VocabularyRepository:
         }
 
     def delete(self, vocabulary_id: int):
+        """
+        Удаляет словарь по идентификатору, включая все связанные записи и диктанты
+        (каскадное удаление на уровне базы данных или через настройки отношений).
+
+        Аргументы:
+            vocabulary_id (int): Идентификатор словаря для удаления.
+
+        Исключения:
+            VocabularyNotFoundError: Если словарь с указанным ID не найден.
+        """
         vocabulary = self.get_by_id(vocabulary_id)
         if not vocabulary:
             raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
@@ -115,6 +181,20 @@ class VocabularyRepository:
         self._session.commit()
 
     def rename(self, vocabulary_id: int, name: str):
+        """
+        Изменяет название словаря на новое.
+
+        Аргументы:
+            vocabulary_id (int): Идентификатор словаря.
+            name (str): Новое название словаря.
+
+        Возвращает:
+            VocabularyModel: Обновлённый объект словаря.
+
+        Исключения:
+            VocabularyNotFoundError: Если словарь с указанным ID не найден.
+            VocabularyNameNotUniqueError: Если новое название уже занято другим словарём.
+        """
         vocabulary = self.get_by_id(vocabulary_id)
 
         if not vocabulary:
@@ -136,6 +216,24 @@ class VocabularyRepository:
         return vocabulary
 
     def import_data(self, vocabulary_id: int, data: list[dict]) -> dict:
+        """
+        Импортирует список пар (слово, перевод) в указанный словарь.
+        Для каждой пары проверяется существование слова и перевода в базе;
+        при отсутствии они создаются. Если запись уже существует в словаре, она пропускается.
+
+        Аргументы:
+            vocabulary_id (int): Идентификатор словаря, в который производится импорт.
+            data (list[dict]): Список словарей, каждый с ключами "word" и "translation".
+
+        Возвращает:
+            dict: Отчёт об импорте с полями:
+                - imported (int) – количество успешно добавленных записей.
+                - skipped (int) – количество пропущенных (уже существующих) записей.
+                - errors (list[str]) – список ошибок, возникших в процессе импорта.
+
+        Исключения:
+            VocabularyNotFoundError: Если словарь с указанным ID не найден.
+        """
         vocabulary = self.get_by_id(vocabulary_id)
 
         if not vocabulary:
@@ -209,6 +307,22 @@ class VocabularyRepository:
         }
 
     def load(self, voc_data: VocabularyCreateSchema, data: list[dict]):
+        """
+        Создаёт новый словарь на основе переданных данных и сразу импортирует в него пары слов.
+
+        Аргументы:
+            voc_data (VocabularyCreateSchema): Схема с названием нового словаря.
+            data (list[dict]): Список пар (word, translation) для импорта.
+
+        Возвращает:
+            dict: Словарь с полями:
+                - vocabulary (VocabularyModel) – созданный объект словаря.
+                - report (dict) – отчёт об импорте (см. import_data).
+
+        Исключения:
+            VocabularyNameNotUniqueError: Если словарь с таким названием уже существует.
+            (Другие исключения могут быть проброшены из методов create и import_data.)
+        """
         vocabulary = self.create(voc_data)
         report = self.import_data(vocabulary_id=vocabulary.vocabulary_id, data=data)
         return {
