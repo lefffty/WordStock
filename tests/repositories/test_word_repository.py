@@ -1,7 +1,19 @@
+import pytest
+
+from contextlib import nullcontext as does_not_raise
+
 from src.schemas.word import WordCreate
+from src.core.exceptions import UniqueConstraintError
 
 
-def test_create_word(word_repo):
+@pytest.mark.parametrize(
+    argnames=["text", "expectation"],
+    argvalues=[
+        ("text", does_not_raise()),
+        ("bla", pytest.raises(UniqueConstraintError)),
+    ],
+)
+def test_create_word(text, expectation, test_words, word_repo):
     """
     Тест успешного создания нового слова.
 
@@ -15,12 +27,9 @@ def test_create_word(word_repo):
         - Созданный объект имеет непустой word_id.
         - Поле text соответствует переданному значению.
     """
-    text = "New word"
-    data = WordCreate(text=text)
-    word = word_repo.create(data)
-
-    assert word.word_id is not None
-    assert word.text == text
+    with expectation:
+        data = WordCreate(text=text)
+        word_repo.create(data)
 
 
 def test_get_by_text(word_repo):

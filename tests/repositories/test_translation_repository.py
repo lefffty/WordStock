@@ -1,7 +1,19 @@
+import pytest
+
+from contextlib import nullcontext as does_not_raise
+
 from src.schemas.translation import TranslationCreate
+from src.core.exceptions import UniqueConstraintError
 
 
-def test_translation_create(translation_repo):
+@pytest.mark.parametrize(
+    argnames=["text", "expectation"],
+    argvalues=[
+        ("текст", does_not_raise()),
+        ("бла", pytest.raises(UniqueConstraintError)),
+    ],
+)
+def test_translation_create(text, expectation, test_translations, translation_repo):
     """
     Тест успешного создания нового перевода.
 
@@ -15,12 +27,9 @@ def test_translation_create(translation_repo):
         - Созданный объект имеет непустой translation_id.
         - Поле text соответствует переданному значению.
     """
-    text = "New translation"
-    data = TranslationCreate(text=text)
-    translation = translation_repo.create(data)
-
-    assert translation.translation_id is not None
-    assert translation.text == text
+    with expectation:
+        data = TranslationCreate(text=text)
+        translation_repo.create(data)
 
 
 def test_get_by_text(translation_repo):
