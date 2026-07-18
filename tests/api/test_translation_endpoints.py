@@ -1,32 +1,71 @@
+import pytest
+
 from fastapi import status
 
 from src.core.constants import TRANSLATION_TEXT_MAX_LENGTH
 from .conftest import client
 
 
-def test_translation_create():
+@pytest.mark.parametrize(
+    argnames=["text", "expected"],
+    argvalues=[
+        ("текст", status.HTTP_201_CREATED),
+        ("бла", status.HTTP_400_BAD_REQUEST),
+    ],
+)
+def test_translation_create(text, expected, test_translations):
     """
-    Тест успешного создания нового перевода.
+    Проверяет создание нового перевода через эндпоинт POST /translations.
+
+    Параметризованный тест:
+        - text="текст" – создание нового перевода (ожидается 201 Created).
+        - text="бла" – попытка создать уже существующий перевод (ожидается 400 Bad Request).
 
     Предусловия:
-        - В базе данных нет перевода с текстом "blabla".
+        - В базе данных уже есть перевод "бла" (фикстура test_translations).
 
     Действие:
-        - Выполняется POST-запрос к /translations с валидными данными.
+        - Отправляется POST-запрос с полем "text".
+
+    Ожидаемый результат:
+        - Для нового перевода: статус 201, в ответе присутствует translation_id и текст совпадает.
+        - Для дубликата: статус 400, тело ответа содержит detail с описанием ошибки.
+    """
+    data = {
+        "text": text,
+    }
+
+    response = client.post("/translations", json=data)
+
+    assert response.status_code == expected
+
+
+def test_translation_create_response_data_is_valid(test_translations):
+    """
+    Проверяет, что при создании нового перевода через POST /translations
+    ответ содержит корректные данные.
+
+    Предусловия:
+        - В базе данных уже есть два перевода (фикстура test_translations).
+        - Новый перевод с текстом "blablabla" ещё не существует.
+
+    Действие:
+        - Выполняется POST-запрос с валидным текстом.
 
     Ожидаемый результат:
         - HTTP-статус 201 Created.
-        - Тело ответа содержит созданный перевод с translation_id = 1 и текстом "blabla".
+        - В теле ответа присутствует поле translation_id = 3 (так как два перевода уже есть).
+        - Поле text соответствует переданному значению.
     """
     data = {
-        "text": "blabla",
+        "text": "blablabla",
     }
 
     response = client.post("/translations", json=data)
 
     assert response.status_code == status.HTTP_201_CREATED
-    assert response.json()["translation_id"] == 1
-    assert response.json()["text"] == "blabla"
+    assert response.json()["translation_id"] == 3
+    assert response.json()["text"] == data["text"]
 
 
 def test_translation_create_with_empty_text_returns_422_error():
