@@ -6,7 +6,9 @@ import time
 from playwright.sync_api import expect
 
 
-def test_back_button_navigates_to_vocabulary_list(vocabulary_with_entries_and_dictations_page):
+def test_back_button_navigates_to_vocabulary_list(
+    vocabulary_with_entries_and_dictations_page,
+):
     """
     Проверяет, что клик по кнопке «Назад» (стрелка влево) возвращает пользователя
     на страницу со списком словарей.
@@ -190,7 +192,9 @@ def test_submitting_deletion_on_modal_window_redirects_on_vocabulary_list_page(
     expect(header).to_have_text(" Мои словари")
 
 
-def test_clicking_on_delete_entry_icon_opens_modal_window(vocabulary_with_entries_and_dictations_page):
+def test_clicking_on_delete_entry_icon_opens_modal_window(
+    vocabulary_with_entries_and_dictations_page,
+):
     """
     Проверяет, что клик по иконке удаления записи открывает модальное окно подтверждения.
 
@@ -238,7 +242,9 @@ def test_rejecting_on_deleting_entry_does_not_decrease_entries_count(
     vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
 
     row = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").first
     delete_entry_btn = row.locator(".delete-entry-btn")
@@ -254,7 +260,9 @@ def test_rejecting_on_deleting_entry_does_not_decrease_entries_count(
         ".swal2-modal", state="hidden", timeout=10000
     )
 
-    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
     assert entries_after == entries_before
 
 
@@ -279,7 +287,9 @@ def test_submitting_on_deleting_entry_decreases_entries_count(
     vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
 
     row = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").first
     delete_entry_btn = row.locator(".delete-entry-btn")
@@ -295,7 +305,9 @@ def test_submitting_on_deleting_entry_decreases_entries_count(
         ".swal2-modal", state="hidden", timeout=10000
     )
 
-    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
     assert entries_after == entries_before - 1
 
 
@@ -363,7 +375,9 @@ def test_cancelling_adding_of_entry_does_not_change_entries_count_and_form_disap
     vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
 
     add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
@@ -372,13 +386,17 @@ def test_cancelling_adding_of_entry_does_not_change_entries_count_and_form_disap
     form = vocabulary_with_entries_and_dictations_page.locator("#add-entry-form")
     form.wait_for(state="visible", timeout=15000)
 
-    cancel_btn = vocabulary_with_entries_and_dictations_page.locator("#cancel-entry-btn")
+    cancel_btn = vocabulary_with_entries_and_dictations_page.locator(
+        "#cancel-entry-btn"
+    )
     cancel_btn.click(force=True)
 
     vocabulary_with_entries_and_dictations_page.wait_for_selector(
         ".vocab-entry-row", state="visible", timeout=10000
     )
-    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
     assert entries_after == entries_before
 
 
@@ -399,7 +417,9 @@ def test_submitting_form_with_correct_data_increases_entries_count(
     Ожидаемый результат:
         - Количество записей увеличивается на 1.
     """
-    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
 
     add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
     add_btn.wait_for(state="visible", timeout=15000)
@@ -422,7 +442,9 @@ def test_submitting_form_with_correct_data_increases_entries_count(
     expect(submit_creation).to_be_visible()
     submit_creation.click(force=True)
 
-    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
 
     assert entries_after == entries_before + 1
 
@@ -448,7 +470,9 @@ def test_submitting_form_with_empty_word_data_displays_word_error(
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
+        "#new-word-input"
+    )
     new_word_input.wait_for(timeout=15000, state="visible")
 
     new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
@@ -490,7 +514,9 @@ def test_submitting_form_with_empty_translation_data_displays_translation_error(
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
+        "#new-word-input"
+    )
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("Some word")
 
@@ -507,7 +533,9 @@ def test_submitting_form_with_empty_translation_data_displays_translation_error(
         timeout=15000,
         state="visible",
     )
-    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator(
+        "#translation-error"
+    )
     expect(translation_error).not_to_be_empty()
 
 
@@ -534,7 +562,9 @@ def test_submitting_new_entry_form_with_too_long_word_data_displays_word_error(
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
+        "#new-word-input"
+    )
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("a" * 101)
 
@@ -579,7 +609,9 @@ def test_submitting_new_entry_form_with_too_long_translation_data_displays_trans
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
+        "#new-word-input"
+    )
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("a" * 10)
 
@@ -597,7 +629,9 @@ def test_submitting_new_entry_form_with_too_long_translation_data_displays_trans
         timeout=15000,
         state="visible",
     )
-    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator(
+        "#translation-error"
+    )
     expect(translation_error).not_to_be_empty()
 
 
@@ -622,7 +656,9 @@ def test_submitting_with_empty_fields_data_displays_word_and_translation_errors(
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
+        "#new-word-input"
+    )
     new_word_input.wait_for(timeout=15000, state="visible")
 
     new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
@@ -640,7 +676,9 @@ def test_submitting_with_empty_fields_data_displays_word_and_translation_errors(
     )
 
     word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
-    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator(
+        "#translation-error"
+    )
 
     expect(word_error).not_to_be_empty()
     expect(translation_error).not_to_be_empty()
@@ -669,7 +707,9 @@ def test_submitting_with_too_long_fields_data_displays_word_and_translation_erro
     add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator("#new-word-input")
+    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
+        "#new-word-input"
+    )
     new_word_input.wait_for(timeout=15000, state="visible")
     new_word_input.fill("a" * 101)
 
@@ -689,13 +729,17 @@ def test_submitting_with_too_long_fields_data_displays_word_and_translation_erro
     )
 
     word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
-    translation_error = vocabulary_with_entries_and_dictations_page.locator("#translation-error")
+    translation_error = vocabulary_with_entries_and_dictations_page.locator(
+        "#translation-error"
+    )
 
     expect(word_error).not_to_be_empty()
     expect(translation_error).not_to_be_empty()
 
 
-def test_import_with_valid_shows_modal_window(vocabulary_with_entries_and_dictations_page):
+def test_import_with_valid_shows_modal_window(
+    vocabulary_with_entries_and_dictations_page,
+):
     """
     Проверяет, что после успешного импорта валидного JSON-файла появляется модальное окно.
 
@@ -1022,7 +1066,9 @@ def test_import_with_invalid_data_show_valid_import_information(
     expect(window_text).to_have_text("Добавлено: 0 Пропущено (дубли): 0 Ошибок: 1")
 
 
-def test_import_with_valid_data_increases_entries_count(vocabulary_with_entries_and_dictations_page):
+def test_import_with_valid_data_increases_entries_count(
+    vocabulary_with_entries_and_dictations_page,
+):
     """
     Проверяет, что после успешного импорта валидного JSON-файла количество записей в словаре
     увеличивается на число импортированных пар.
@@ -1049,7 +1095,9 @@ def test_import_with_valid_data_increases_entries_count(vocabulary_with_entries_
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(json_data, f, ensure_ascii=False, indent=4)
 
-    entries_before = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_before = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
 
     import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
@@ -1059,7 +1107,9 @@ def test_import_with_valid_data_increases_entries_count(vocabulary_with_entries_
     fc_chooser = fc_info.value
     fc_chooser.set_files(file_path)
 
-    entries_after = vocabulary_with_entries_and_dictations_page.locator(".vocab-entry-row").count()
+    entries_after = vocabulary_with_entries_and_dictations_page.locator(
+        ".vocab-entry-row"
+    ).count()
 
     assert entries_before + 1 == entries_after
 

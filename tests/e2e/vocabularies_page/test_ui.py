@@ -77,11 +77,10 @@ def test_vocabularies_cards_are_displayed(dictionaries_page):
     Ожидаемый результат:
         - Карточка словаря появляется на странице и видима.
     """
+    dictionaries_page.set_viewport_size({"width": 1920, "height": 1080})
     menu_toggle = dictionaries_page.locator(".menu-toggle")
     menu_toggle.scroll_into_view_if_needed()
     menu_toggle.click(force=True)
-
-    dictionaries_page.wait_for_selector(".sidebar.open", state="visible", timeout=5000)
 
     dict_menu = dictionaries_page.locator("[data-page='dictionaries']")
     dict_menu.scroll_into_view_if_needed()

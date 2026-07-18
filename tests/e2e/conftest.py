@@ -150,7 +150,9 @@ def vocabulary_with_entries_and_dictations_page(dictionaries_page):
 
 @pytest.fixture
 def vocabulary_with_entries_dictation_page(vocabulary_with_entries_and_dictations_page):
-    dictation_btn = vocabulary_with_entries_and_dictations_page.locator("#dictation-btn")
+    dictation_btn = vocabulary_with_entries_and_dictations_page.locator(
+        "#dictation-btn"
+    )
     dictation_btn.click(force=True)
 
     yield vocabulary_with_entries_and_dictations_page
