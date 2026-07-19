@@ -19,7 +19,7 @@ def test_header_and_help_text_are_displayed(vocabulary_with_entries_dictation_pa
         - Второй параграф содержит "Введите перевод для каждого слова:".
     """
     header = vocabulary_with_entries_dictation_page.locator("h3")
-    expect(header).to_have_text("Диктант")
+    expect(header).to_have_text("Диктант (Слово → Перевод)")
 
     paragraph = vocabulary_with_entries_dictation_page.locator("p")
     expect(paragraph.nth(1)).to_have_text("Введите перевод для каждого слова:")

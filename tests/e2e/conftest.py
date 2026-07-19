@@ -3,6 +3,8 @@ import re
 
 from playwright.sync_api import sync_playwright, expect
 
+from src.models.dictation import DictationDirection
+
 
 @pytest.fixture
 def dictionaries_page(test_server):
@@ -77,6 +79,7 @@ def dictionaries_page(test_server):
             data={
                 "vocabulary_id": vocabulary_id,
                 "n_correct": 1,
+                "direction": DictationDirection.WORD_TO_TRANSLATION.value
             },
         )
         assert (
@@ -154,5 +157,24 @@ def vocabulary_with_entries_dictation_page(vocabulary_with_entries_and_dictation
         "#dictation-btn"
     )
     dictation_btn.click(force=True)
+
+    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
+
+    input_field = modal_window.locator("select")
+    input_field.select_option("word_to_translation")
+
+    confirm_btn = modal_window.locator(".swal2-confirm")
+    confirm_btn.click(force=True)
+
+    modal_window.wait_for(
+        state="hidden",
+        timeout=5000,
+    )
+
+    vocabulary_with_entries_and_dictations_page.wait_for_selector(
+        "#btn-submit",
+        state="visible",
+        timeout=5000,
+    )
 
     yield vocabulary_with_entries_and_dictations_page

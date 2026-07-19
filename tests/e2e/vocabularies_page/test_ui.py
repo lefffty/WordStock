@@ -83,7 +83,6 @@ def test_vocabularies_cards_are_displayed(dictionaries_page):
     menu_toggle.click(force=True)
 
     dict_menu = dictionaries_page.locator("[data-page='dictionaries']")
-    dict_menu.scroll_into_view_if_needed()
     dict_menu.click(force=True)
 
     dictionaries_page.wait_for_selector(

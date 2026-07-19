@@ -228,7 +228,7 @@ async function createEntryFromForm() {
       const err = await response.json();
       throw new Error(getErrorMessage(err));
     }
-    loadVocabularyDetail(window.currentVocabularyId);
+    await loadVocabularyDetail(window.currentVocabularyId);
   } catch (error) {
     await showNotification('error', 'Ошибка', error.message);
   }
@@ -485,7 +485,7 @@ async function deleteEntry(entryId) {
       throw new Error(getErrorMessage(err));
     }
     await showNotification('success', 'Удалено!', 'Запись успешно удалена.', 1500);
-    loadVocabularyDetail(window.currentVocabularyId);
+    await loadVocabularyDetail(window.currentVocabularyId);
   } catch (error) {
     await showNotification('error', 'Ошибка', error.message);
   }
@@ -514,7 +514,7 @@ async function handleImportFile(input) {
     if (result.errors.length > 0) {
       console.warn('Ошибки импорта:', result.errors);
     }
-    loadVocabularyDetail(window.currentVocabularyId);
+    await loadVocabularyDetail(window.currentVocabularyId);
   } catch (error) {
     await showNotification('error', 'Ошибка', error.message);
   }

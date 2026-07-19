@@ -109,6 +109,11 @@ def test_dictation_modal_contains_correct_summary(
     submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
     submit_btn.click(force=True)
 
+    vocabulary_with_entries_dictation_page.wait_for_selector(
+        ".swal2-modal",
+        timeout=15000,
+        state="visible",
+    )
     modal_window = vocabulary_with_entries_dictation_page.locator(".swal2-modal")
     expected_report_text = "Правильных ответов: 1 из 1"
     expect(modal_window).to_contain_text(expected_report_text)
@@ -141,6 +146,9 @@ def test_dictation_count_increases_after_successful_submission(
     submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
     submit_btn.click(force=True)
 
+    vocabulary_with_entries_dictation_page.wait_for_selector(
+        ".swal2-modal", state="visible", timeout=15000
+    )
     modal_window = vocabulary_with_entries_dictation_page.locator(".swal2-modal")
     ok_btn = modal_window.locator(".swal2-confirm")
     ok_btn.click(force=True)
@@ -178,6 +186,9 @@ def test_dictation_all_correct_results_are_saved(
     submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
     submit_btn.click(force=True)
 
+    vocabulary_with_entries_dictation_page.wait_for_selector(
+        ".swal2-modal", state="visible", timeout=15000
+    )
     modal_window = vocabulary_with_entries_dictation_page.locator(".swal2-modal")
     ok_btn = modal_window.locator(".swal2-confirm")
     ok_btn.click(force=True)
@@ -226,6 +237,9 @@ def test_dictation_all_incorrect_results_are_saved(
     submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
     submit_btn.click(force=True)
 
+    vocabulary_with_entries_dictation_page.wait_for_selector(
+        ".swal2-modal", state="visible", timeout=15000
+    )
     modal_window = vocabulary_with_entries_dictation_page.locator(".swal2-modal")
     ok_btn = modal_window.locator(".swal2-confirm")
     ok_btn.click(force=True)
@@ -269,6 +283,9 @@ def test_dictation_all_empty_fields_are_saved_as_incorrect(
     submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
     submit_btn.click(force=True)
 
+    vocabulary_with_entries_dictation_page.wait_for_selector(
+        ".swal2-modal", state="visible", timeout=15000
+    )
     modal_window = vocabulary_with_entries_dictation_page.locator(".swal2-modal")
     expected_report_text = "Правильных ответов: 0 из 1"
     expect(modal_window).to_be_visible()
@@ -304,6 +321,9 @@ def test_dictation_input_fields_are_cleared_after_return(
     submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
     submit_btn.click(force=True)
 
+    vocabulary_with_entries_dictation_page.wait_for_selector(
+        ".swal2-modal", state="visible", timeout=15000
+    )
     modal_window = vocabulary_with_entries_dictation_page.locator(".swal2-modal")
     ok_btn = modal_window.locator(".swal2-confirm")
     ok_btn.click(force=True)
@@ -317,6 +337,19 @@ def test_dictation_input_fields_are_cleared_after_return(
     dictation_btn = vocabulary_with_entries_dictation_page.locator("#dictation-btn")
     vocabulary_with_entries_dictation_page.wait_for_timeout(timeout=1000)
     dictation_btn.click(force=True)
+
+    modal_window = vocabulary_with_entries_dictation_page.locator(".swal2-modal")
+
+    input_field = modal_window.locator("select")
+    input_field.select_option("word_to_translation")
+
+    confirm_btn = modal_window.locator(".swal2-confirm")
+    confirm_btn.click(force=True)
+
+    modal_window.wait_for(
+        state="hidden",
+        timeout=5000,
+    )
 
     vocabulary_with_entries_dictation_page.wait_for_selector(
         "h3:has-text('Диктант')", timeout=15000, state="visible"

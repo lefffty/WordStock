@@ -42,6 +42,7 @@ class DictationItem(BaseModel):
     dictation_id: int
     n_correct: int
     passed_at: datetime
+    direction: str
 
 
 class VocabularyDetail(BaseModel):

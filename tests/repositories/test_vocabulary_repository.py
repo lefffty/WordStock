@@ -301,10 +301,12 @@ def test_get_vocabulary(vocabulary_repo, test_vocabulary_with_entries) -> dict |
             {
                 "dictation_id": 1,
                 "n_correct": 1,
+                "direction": "слово -> перевод",
             },
             {
                 "dictation_id": 2,
                 "n_correct": 2,
+                "direction": "слово -> перевод",
             },
         ],
     }

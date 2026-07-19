@@ -1,7 +1,6 @@
 let allWords = [];
 let allTranslations = [];
 
-// Общая функция для извлечения сообщения об ошибке из ответа сервера
 function getErrorMessage(errData) {
   if (!errData.detail) return 'Неизвестная ошибка';
   if (typeof errData.detail === 'string') return errData.detail;
@@ -14,7 +13,6 @@ function getErrorMessage(errData) {
   return 'Ошибка';
 }
 
-// Общая функция для уведомлений через SweetAlert2
 function showNotification(icon, title, text = '', timer = null) {
   return Swal.fire({
     icon,
@@ -145,7 +143,7 @@ function showAddVocabularyForm() {
         const errData = await response.json();
         throw new Error(getErrorMessage(errData));
       }
-      loadVocabularies();
+      await loadVocabularies();
     } catch (error) {
       await showNotification('error', 'Ошибка', error.message);
     }
@@ -196,7 +194,7 @@ async function deleteVocabulary(vocabularyId) {
       throw new Error(getErrorMessage(errData));
     }
     await showNotification('success', 'Удалено!', 'Словарь успешно удалён.', 1500);
-    loadVocabularies();
+    await loadVocabularies();
   } catch (error) {
     await showNotification('error', 'Ошибка', error.message);
   }
@@ -274,6 +272,7 @@ async function showVocabularyDetail(data) {
           <th>Правильных ответов</th>
           <th>Дата прохождения</th>
           <th>% правильных</th>
+          <th style="width: 200%;">Направление</th>
         </tr>
       </thead>
       <tbody>`;
@@ -285,6 +284,7 @@ async function showVocabularyDetail(data) {
         <td>${d.n_correct}</td>
         <td>${passedDate}</td>
         <td>${percent}%</td>
+        <td>${d.direction}</td>
       </tr>`;
     });
     html += `</tbody></table>`;
@@ -376,7 +376,6 @@ async function saveTitle(newName) {
   }
 }
 
-// Делегирование клика по карточке словаря
 document.getElementById('page-dictionaries').addEventListener('click', function(e) {
   const card = e.target.closest('.vocabulary-card');
   if (!card) return;
@@ -424,36 +423,20 @@ async function handleLoadVocabularyFile(input) {
   input.value = '';
 }
 
-function startDictation() {
+async function startDictation() {
   const data = window.currentVocabularyData;
   if (!data.entries || data.entries.length === 0) {
     showNotification('info', 'Нет слов', 'В этом словаре нет слов для диктанта.');
     return;
   }
-
-  const container = document.getElementById('page-dictionaries');
-  let html = `<div class="detail-wrapper">`;
-  html += `<div class="dictation-form">`;
-  html += `<h3>Диктант</h3>`;
-  html += `<p>Введите перевод для каждого слова:</p>`;
-  html += `<div class="table-wrapper"><table class="words-table">`;
-  html += `<thead><tr id="dictation-entries-header-row"><th>Слово</th><th>Ваш ответ</th></tr></thead><tbody>`;
-  data.entries.forEach((entry, index) => {
-    html += `<tr class="dictation-row">
-      <td>${entry.word}</td>
-      <td><input type="text" class="dictation-input" data-index="${index}" data-correct="${entry.translation}" placeholder="Введите перевод..." /></td>
-    </tr>`;
-  });
-  html += `</tbody></table></div>`;
-  html += `<button id="btn-submit" class="btn btn-submit" onclick="finishDictation()">Завершить диктант</button>`;
-  // Кнопка возврата
-  html += `<div id="back-btn" class="back-button" onclick="loadVocabularyDetail(${window.currentVocabularyId})"><i class="fas fa-arrow-left"></i></div>`;
-  html += `</div>`;
-  html += `</div>`;
-  container.innerHTML = html;
+  await showDirectionSelection();
 }
 
 async function finishDictation() {
+  if (!window.currentDirection){
+    window.currentDirection = "word_to_translation";
+  }
+
   const inputs = document.querySelectorAll('.dictation-input');
   let correct = 0;
   const total = inputs.length;
@@ -464,8 +447,9 @@ async function finishDictation() {
     const correctAnswer = input.dataset.correct.trim().toLowerCase();
     const isCorrect = userAnswer === correctAnswer;
     if (isCorrect) correct++;
-    const word = input.closest('tr').querySelector('td:first-child').innerText;
-    results.push({ word, userAnswer, correctAnswer, isCorrect });
+    const row = input.closest('tr');
+    const displayText = row.querySelector('td:first-child').innerText;
+    results.push({ displayText, userAnswer, correctAnswer, isCorrect });
   });
 
   try {
@@ -474,7 +458,8 @@ async function finishDictation() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         vocabulary_id: window.currentVocabularyData.vocabulary_id,
-        n_correct: correct
+        n_correct: correct,
+        direction: window.currentDirection
       })
     });
     if (!response.ok) {
@@ -484,10 +469,10 @@ async function finishDictation() {
 
     let resultHtml = `<p>Правильных ответов: <strong>${correct}</strong> из <strong>${total}</strong></p>`;
     resultHtml += `<table style="width:100%;text-align:left;margin-top:10px;border-collapse:collapse;">`;
-    resultHtml += `<tr><th>Слово</th><th>Ваш ответ</th><th>Правильный</th><th>Результат</th></tr>`;
+    resultHtml += `<tr><th>${window.currentDirection === 'word_to_translation' ? 'Слово' : 'Перевод'}</th><th>Ваш ответ</th><th>Правильный</th><th>Результат</th></tr>`;
     results.forEach(r => {
       const icon = r.isCorrect ? '✅' : '❌';
-      resultHtml += `<tr><td>${r.word}</td><td>${r.userAnswer || '(пусто)'}</td><td>${r.correctAnswer}</td><td>${icon}</td></tr>`;
+      resultHtml += `<tr><td>${r.displayText}</td><td>${r.userAnswer || '(пусто)'}</td><td>${r.correctAnswer}</td><td>${icon}</td></tr>`;
     });
     resultHtml += `</table>`;
 
@@ -503,4 +488,50 @@ async function finishDictation() {
     await showNotification('error', 'Ошибка', error.message);
     await loadVocabularyDetail(window.currentVocabularyData.vocabulary_id);
   }
+}
+
+async function showDirectionSelection() {
+  const { value: direction } = await Swal.fire({
+    title: 'Выберите направление диктанта',
+    input: 'select',
+    inputOptions: {
+      'word_to_translation': 'Слово → Перевод',
+      'translation_to_word': 'Перевод → Слово'
+    },
+    inputPlaceholder: 'Выберите направление',
+    showCancelButton: true,
+    confirmButtonText: 'Начать диктант',
+    cancelButtonText: 'Отмена'
+  });
+  if (direction) {
+    startDictationWithDirection(direction);
+  }
+}
+
+function startDictationWithDirection(direction) {
+  window.currentDirection = direction;
+  const data = window.currentVocabularyData;
+  const container = document.getElementById('page-dictionaries');
+
+  let html = `<div class="detail-wrapper">`;
+  html += `<div class="dictation-form">`;
+  html += `<h3>Диктант (${direction === 'word_to_translation' ? 'Слово → Перевод' : 'Перевод → Слово'})</h3>`;
+  html += `<p>Введите ${direction === 'word_to_translation' ? 'перевод' : 'слово'} для каждого ${direction === 'word_to_translation' ? 'слова' : 'перевода'}:</p>`;
+  html += `<div class="table-wrapper"><table class="words-table">`;
+  html += `<thead><tr id="dictation-entries-header-row"><th>${direction === 'word_to_translation' ? 'Слово' : 'Перевод'}</th><th>Ваш ответ</th></tr></thead><tbody>`;
+  data.entries.forEach((entry, index) => {
+    const displayText = direction === 'word_to_translation' ? entry.word : entry.translation;
+    const correctText = direction === 'word_to_translation' ? entry.translation : entry.word;
+    html += `<tr class="dictation-row">
+      <td>${displayText}</td>
+      <td><input type="text" class="dictation-input" data-index="${index}" data-correct="${correctText}" placeholder="Введите ${direction === 'word_to_translation' ? 'перевод' : 'слово'}..." /></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  html += `<button id="btn-submit" class="btn btn-submit" onclick="finishDictation()">Завершить диктант</button>`;
+  html += `<div id="back-btn" class="back-button" onclick="loadVocabularyDetail(${window.currentVocabularyId})"><i class="fas fa-arrow-left"></i></div>`;
+  html += `</div>`;
+  html += `</div>`;
+
+  container.innerHTML = html;
 }

@@ -2,6 +2,8 @@ from fastapi import status
 
 from .conftest import client
 
+from src.models.dictation import DictationDirection
+
 
 def test_dictation_submit_is_successful_for_vocabulary_with_entries(
     test_vocabulary_with_entries,
@@ -24,6 +26,7 @@ def test_dictation_submit_is_successful_for_vocabulary_with_entries(
     data = {
         "vocabulary_id": test_vocabulary_with_entries.vocabulary_id,
         "n_correct": 1,
+        "direction": DictationDirection.WORD_TO_TRANSLATION.value
     }
     expected_data = {
         "dictation_id": 3,
@@ -55,7 +58,7 @@ def test_dictation_submit_returns_error_if_there_is_no_such_vocabulary():
         - Тело ответа содержит detail с сообщением об отсутствии словаря.
     """
     vocabulary_id = 999
-    data = {"vocabulary_id": vocabulary_id, "n_correct": 1}
+    data = {"vocabulary_id": vocabulary_id, "n_correct": 1, "direction": DictationDirection.WORD_TO_TRANSLATION.value}
     expected_error_msg = f"Словаря с id={vocabulary_id} не существует"
 
     response = client.post("/dictation", json=data)
@@ -84,6 +87,7 @@ def test_dictation_submit_returns_error_if_vocabulary_is_empty(
     data = {
         "vocabulary_id": test_vocabulary_without_entries.vocabulary_id,
         "n_correct": 1,
+        "direction": DictationDirection.WORD_TO_TRANSLATION.value
     }
     expected_error_msg = (
         f"Словарь с id={test_vocabulary_without_entries.vocabulary_id} пустой"
@@ -117,6 +121,7 @@ def test_dictation_submit_returns_error_if_n_correct_is_more_than_entries_count(
     data = {
         "vocabulary_id": test_vocabulary_with_entries.vocabulary_id,
         "n_correct": n_correct,
+        "direction": DictationDirection.WORD_TO_TRANSLATION.value
     }
     expected_error_msg = f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
 

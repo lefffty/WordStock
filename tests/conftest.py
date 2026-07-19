@@ -12,7 +12,7 @@ from sqlalchemy import create_engine
 from src.core.settings import settings
 from src.core.db import get_session
 
-from src.models.dictation import Dictation
+from src.models.dictation import Dictation, DictationDirection
 from src.models.base import Base
 from src.models.vocabulary import Vocabulary
 from src.models.word import Word
@@ -134,8 +134,8 @@ def test_vocabulary_with_entries(session):
     session.flush()
 
     dictations = [
-        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=1),
-        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=2),
+        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=1, direction=DictationDirection.WORD_TO_TRANSLATION),
+        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=2, direction=DictationDirection.WORD_TO_TRANSLATION),
     ]
 
     session.add_all(dictations)
