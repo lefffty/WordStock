@@ -158,7 +158,7 @@ class VocabularyRepository:
                     "dictation_id": d.dictation_id,
                     "n_correct": d.n_correct,
                     "passed_at": d.passed_at,
-                    "direction": d.direction.display_name
+                    "direction": d.direction.display_name,
                 }
                 for d in vocabulary.dictations
             ],

@@ -22,7 +22,9 @@ def test_create_dictation_is_successful(dictation_repo, test_vocabulary_with_ent
         - Поле passed_at автоматически заполняется текущей датой и временем (не равно None).
     """
     data = DictationCreate(
-        vocabulary_id=test_vocabulary_with_entries.vocabulary_id, n_correct=1, direction=DictationDirection.WORD_TO_TRANSLATION
+        vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
+        n_correct=1,
+        direction=DictationDirection.WORD_TO_TRANSLATION,
     )
     dictation = dictation_repo.create(data)
 
@@ -54,7 +56,7 @@ def test_create_dictation_raises_value_error_if_there_is_no_such_vocabulary(
     data = DictationCreate(
         vocabulary_id=vocabulary_id,
         n_correct=n_correct,
-        direction = DictationDirection.WORD_TO_TRANSLATION
+        direction=DictationDirection.WORD_TO_TRANSLATION,
     )
     expected_error_msg = f"Словаря с id={vocabulary_id} не существует"
 
@@ -83,7 +85,7 @@ def test_create_dictation_raises_value_error_if_there_is_no_vocabulary_entries(
     data = DictationCreate(
         vocabulary_id=test_vocabulary_without_entries.vocabulary_id,
         n_correct=n_correct,
-        direction=DictationDirection.WORD_TO_TRANSLATION
+        direction=DictationDirection.WORD_TO_TRANSLATION,
     )
     expected_error_msg = (
         f"Словарь с id={test_vocabulary_without_entries.vocabulary_id} пустой"
@@ -116,7 +118,7 @@ def test_create_dictation_raises_value_error_if_n_correct_gt_n_entries(
     data = DictationCreate(
         vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
         n_correct=n_correct,
-        direction=DictationDirection.WORD_TO_TRANSLATION
+        direction=DictationDirection.WORD_TO_TRANSLATION,
     )
     expected_error_msg = f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
 
@@ -143,7 +145,7 @@ def test_get_by_id(dictation_repo, test_vocabulary_with_entries):
     data = DictationCreate(
         vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
         n_correct=n_correct,
-        direction=DictationDirection.WORD_TO_TRANSLATION
+        direction=DictationDirection.WORD_TO_TRANSLATION,
     )
     created = dictation_repo.create(data)
 
@@ -173,7 +175,7 @@ def test_delete_entry_is_successful(dictation_repo, test_vocabulary_with_entries
     data = DictationCreate(
         vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
         n_correct=2,
-        direction=DictationDirection.WORD_TO_TRANSLATION
+        direction=DictationDirection.WORD_TO_TRANSLATION,
     )
     dictation = dictation_repo.create(data)
     dictation_id = dictation.dictation_id

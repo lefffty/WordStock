@@ -134,8 +134,16 @@ def test_vocabulary_with_entries(session):
     session.flush()
 
     dictations = [
-        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=1, direction=DictationDirection.WORD_TO_TRANSLATION),
-        Dictation(vocabulary_id=vocabulary.vocabulary_id, n_correct=2, direction=DictationDirection.WORD_TO_TRANSLATION),
+        Dictation(
+            vocabulary_id=vocabulary.vocabulary_id,
+            n_correct=1,
+            direction=DictationDirection.WORD_TO_TRANSLATION,
+        ),
+        Dictation(
+            vocabulary_id=vocabulary.vocabulary_id,
+            n_correct=2,
+            direction=DictationDirection.WORD_TO_TRANSLATION,
+        ),
     ]
 
     session.add_all(dictations)

@@ -79,7 +79,7 @@ def dictionaries_page(test_server):
             data={
                 "vocabulary_id": vocabulary_id,
                 "n_correct": 1,
-                "direction": DictationDirection.WORD_TO_TRANSLATION.value
+                "direction": DictationDirection.WORD_TO_TRANSLATION.value,
             },
         )
         assert (
