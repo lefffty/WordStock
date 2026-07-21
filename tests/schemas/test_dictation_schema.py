@@ -21,6 +21,23 @@ from src.schemas.dictation import DictationCreate
     ],
 )
 def test_create_dictation_schema(vocabulary_id, n_correct, direction, expectation):
+    """
+    Проверяет валидацию полей схемы DictationCreate.
+
+    Параметризованный тест охватывает:
+        - Успешное создание экземпляра при валидных значениях (n_correct >= 0).
+        - Ошибку валидации при передаче отрицательного значения n_correct.
+
+    Предусловия:
+        - Используется схема DictationCreate с полями vocabulary_id, n_correct, direction.
+
+    Действие:
+        - Создаётся экземпляр DictationCreate с переданными значениями.
+
+    Ожидаемый результат:
+        - При валидных данных экземпляр создаётся без ошибок.
+        - При отрицательном n_correct выбрасывается ValidationError.
+    """
     with expectation:
         DictationCreate(
             vocabulary_id=vocabulary_id, n_correct=n_correct, direction=direction
