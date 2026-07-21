@@ -2,18 +2,26 @@ import pytest
 
 from pydantic import ValidationError
 
+from contextlib import nullcontext as does_not_raise
+
 from src.models.dictation import DictationDirection
 from src.schemas.dictation import DictationCreate
 
 
-def test_dictation_create_schema_does_not_raises_validation_error():
-    DictationCreate(
-        vocabulary_id=1,
-        n_correct=1,
-        direction=DictationDirection.TRANSLATION_TO_WORD.value,
-    )
-
-
-def test_dictation_create_schema_negative_n_correct_raises_validation_error():
-    with pytest.raises(ValidationError):
-        DictationCreate(vocabulary_id=1, n_correct=-1)
+@pytest.mark.parametrize(
+    argnames=["vocabulary_id", "n_correct", "direction", "expectation"],
+    argvalues=[
+        (1, 1, DictationDirection.WORD_TO_TRANSLATION.value, does_not_raise()),
+        (
+            1,
+            -1,
+            DictationDirection.WORD_TO_TRANSLATION.value,
+            pytest.raises(ValidationError),
+        ),
+    ],
+)
+def test_create_dictation_schema(vocabulary_id, n_correct, direction, expectation):
+    with expectation:
+        DictationCreate(
+            vocabulary_id=vocabulary_id, n_correct=n_correct, direction=direction
+        )
