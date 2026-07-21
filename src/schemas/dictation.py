@@ -12,16 +12,18 @@ class DictationCreate(BaseModel):
 
     @field_validator("vocabulary_id")
     @classmethod
-    def validate_vocabulary_id(v: int):
+    def validate_vocabulary_id(cls, v: int):
         if v < 1:
             raise ValueError("Идентификатор словаря должен быть больше или равен 1")
         return v
-    
+
     @field_validator("n_correct")
     @classmethod
-    def validate_n_correct(v: int):
+    def validate_n_correct(cls, v: int):
         if v < 0:
-            raise ValueError("Количество правильный ответов должно быть больше или равно 0")
+            raise ValueError(
+                "Количество правильный ответов должно быть больше или равно 0"
+            )
         return v
 
 
