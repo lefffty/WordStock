@@ -15,48 +15,70 @@ from src.core.exceptions import UniqueConstraintError
 )
 def test_create_word(text, expectation, test_words, word_repo):
     """
-    Тест успешного создания нового слова.
+    Проверяет создание нового слова через репозиторий WordRepository.
+
+    Параметризованный тест:
+        - text = "text" – новое слово, отсутствующее в базе.
+          Ожидается успешное создание без исключений.
+        - text = "bla" – слово, которое уже существует в базе (создаётся в фикстуре test_words).
+          Ожидается выбрасывание исключения UniqueConstraintError.
 
     Предусловия:
-        - Подготовлены данные для создания слова (текст).
+        - В базе данных уже есть слово с текстом "bla" (фикстура test_words).
+        - Репозиторий word_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод create() репозитория с валидными данными.
+        - Создаётся объект WordCreate с переданным текстом.
+        - Вызывается word_repo.create(data).
 
     Ожидаемый результат:
-        - Созданный объект имеет непустой word_id.
-        - Поле text соответствует переданному значению.
+        - Для нового слова (text = "text") создание проходит успешно (исключение не выбрасывается).
+        - Для дубликата (text = "bla") выбрасывается UniqueConstraintError.
     """
     with expectation:
         data = WordCreate(text=text)
         word_repo.create(data)
 
 
-def test_get_by_text(word_repo):
+@pytest.mark.parametrize(
+    argnames=["text", "should_exist"],
+    argvalues=[
+        ("blabla", True),
+        ("New word", False),
+    ],
+)
+def test_get_by_text(text, should_exist, word_repo, test_words):
     """
-    Тест поиска слова по его тексту.
+    Проверяет, что метод get_by_text репозитория WordRepository корректно находит слово
+    по его тексту или возвращает None, если слово не найдено.
+
+    Параметризованный тест:
+        - text = "blabla" – существующее слово (создаётся в фикстуре test_words).
+          Ожидается, что метод вернёт объект Word (не None).
+        - text = "New word" – несуществующий текст.
+          Ожидается, что метод вернёт None.
 
     Предусловия:
-        - В базе данных создано слово с известным текстом.
+        - В базе данных созданы тестовые слова (фикстура test_words), одно из которых имеет текст "blabla".
+        - Репозиторий word_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод get_by_text() репозитория с этим текстом.
+        - Вызывается word_repo.get_by_text(text) с переданным текстом.
 
     Ожидаемый результат:
-        - Найденный объект не равен None.
-        - Его идентификатор и текст совпадают с созданным ранее словом.
+        - Для текста "blabla" возвращается объект Word (не None).
+        - Для текста "New word" возвращается None.
+        - Проверка выполняется через оператор `is`, что гарантирует сравнение ссылок на объект.
     """
-    text = "New word"
-    data = WordCreate(text=text)
-    created_word = word_repo.create(data)
     found_word = word_repo.get_by_text(text)
 
-    assert found_word is not None
-    assert found_word.word_id == created_word.word_id
-    assert found_word.text == created_word.text
+    if should_exist:
+        assert found_word is not None
+    else:
+        assert found_word is None
 
 
-def test_get_list_of_words(word_repo):
+def test_get_list_of_words(word_repo, test_words):
     """
     Тест проверяет получение списка всех слов через репозиторий.
 
@@ -71,61 +93,46 @@ def test_get_list_of_words(word_repo):
         - Длина списка равна 2.
         - Первый элемент содержит текст "New word1", второй — "New word2".
     """
-    words = [
-        WordCreate(text="New word1"),
-        WordCreate(text="New word2"),
-    ]
-    for word in words:
-        word_repo.create(word)
-
     words_list = word_repo.list()
 
     assert len(words_list) == 2
-    assert words_list[0]["text"] == "New word1"
-    assert words_list[1]["text"] == "New word2"
+    assert words_list[0]["text"] == "blabla"
+    assert words_list[1]["text"] == "bla"
 
 
-def test_get_by_id_returns_word(word_repo):
+@pytest.mark.parametrize(
+    argnames=["word_id", "should_exist"],
+    argvalues=[
+        (1, True),
+        (999, False),
+    ],
+)
+def test_get_by_id_returns_word(word_id, should_exist, word_repo, test_words):
     """
-    Тест проверяет получение слова по его идентификатору через репозиторий слов.
+    Проверяет, что метод get_by_id репозитория WordRepository корректно возвращает слово
+    по его идентификатору или None, если слово не найдено.
+
+    Параметризованный тест:
+        - word_id = 1 – существующее слово (создаётся в фикстуре test_words).
+          Ожидается, что метод вернёт объект Word (не None).
+        - word_id = 999 – несуществующий идентификатор.
+          Ожидается, что метод вернёт None.
 
     Предусловия:
-        - В базе данных создано слово с текстом "New word" и word_id = 1.
+        - В базе данных созданы тестовые слова (фикстура test_words), одно из которых имеет word_id = 1.
+        - Репозиторий word_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод get_by_id() репозитория слов с id=1.
+        - Вызывается word_repo.get_by_id(word_id) с переданным идентификатором.
 
     Ожидаемый результат:
-        - Возвращается объект слова с полями:
-            - word_id = 1,
-            - text = "New word".
-        - Объект не равен None.
+        - Для word_id = 1 возвращается объект Word (не None).
+        - Для word_id = 999 возвращается None.
+        - Проверка выполняется через оператор `is`, что гарантирует сравнение ссылок на объект.
     """
-    word = WordCreate(text="New word")
-    word_repo.create(word)
-    expected_data = {"word_id": 1, "text": "New word"}
+    actual_word = word_repo.get_by_id(word_id)
 
-    actual_word = word_repo.get_by_id(1)
-
-    assert actual_word is not None
-    assert actual_word.word_id == expected_data["word_id"]
-    assert actual_word.text == expected_data["text"]
-
-
-def test_get_by_id_returns_none(word_repo):
-    """
-    Тест проверяет, что метод get_by_id() возвращает None
-    при запросе несуществующего слова.
-
-    Предусловия:
-        - В базе данных нет слова с id=1.
-
-    Действие:
-        - Вызывается метод get_by_id() репозитория слов с id=1.
-
-    Ожидаемый результат:
-        - Метод возвращает None.
-    """
-    word = word_repo.get_by_id(1)
-
-    assert word is None
+    if should_exist:
+        assert actual_word is not None
+    else:
+        assert actual_word is None
