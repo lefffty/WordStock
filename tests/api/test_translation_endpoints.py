@@ -68,50 +68,43 @@ def test_translation_create_response_data_is_valid(test_translations):
     assert response.json()["text"] == data["text"]
 
 
-def test_translation_create_with_empty_text_returns_422_error():
+@pytest.mark.parametrize(
+    argnames=["text", "status_code"],
+    argvalues=[
+        ("", status.HTTP_422_UNPROCESSABLE_CONTENT),
+        (
+            "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+        ),
+    ],
+)
+def test_translation_create_returns_422_error(text, status_code):
     """
-    Тест проверяет, что при попытке создать перевод с пустым текстом
-    возвращается ошибка валидации 422.
+    Проверяет, что при попытке создать перевод с некорректным текстом
+    возвращается ошибка валидации 422 Unprocessable Content.
+
+    Параметризованный тест:
+        - text = "" (пустая строка) – ожидается 422.
+        - text = "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1) – текст превышает
+          максимально допустимую длину – ожидается 422.
 
     Предусловия:
-        - Передан пустой текст в поле "text".
+        - Константа TRANSLATION_TEXT_MAX_LENGTH задаёт ограничение на длину текста перевода.
 
     Действие:
-        - Выполняется POST-запрос к /translations с пустым текстом.
+        - Выполняется POST-запрос к /translations с переданным текстом.
 
     Ожидаемый результат:
         - HTTP-статус 422 Unprocessable Content.
+        - Тело ответа содержит детали ошибки валидации.
     """
     data = {
-        "text": "",
+        "text": text,
     }
 
     response = client.post("/translations", json=data)
 
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-
-
-def test_translation_create_with_too_long_text_returns_422_error():
-    """
-    Тест проверяет, что при попытке создать перевод с текстом,
-    превышающим максимальную длину, возвращается ошибка валидации 422.
-
-    Предусловия:
-        - Длина переданного текста равна TRANSLATION_TEXT_MAX_LENGTH + 1.
-
-    Действие:
-        - Выполняется POST-запрос к /translations со слишком длинным текстом.
-
-    Ожидаемый результат:
-        - HTTP-статус 422 Unprocessable Content.
-    """
-    data = {
-        "text": "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
-    }
-
-    response = client.post("/translations", json=data)
-
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    assert response.status_code == status_code
 
 
 def test_translation_list(test_translations):

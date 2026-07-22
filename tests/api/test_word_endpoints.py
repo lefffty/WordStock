@@ -3,6 +3,7 @@ import pytest
 from fastapi import status
 
 from src.core.constants import WORD_TEXT_MAX_LENGTH
+
 from .conftest import client
 
 
@@ -68,50 +69,40 @@ def test_word_create_response_data_is_valid(test_words):
     assert response.json()["text"] == data["text"]
 
 
-def test_create_word_with_empty_text_returns_422_error():
+@pytest.mark.parametrize(
+    argnames=["text", "status_code"],
+    argvalues=[
+        ("", status.HTTP_422_UNPROCESSABLE_CONTENT),
+        ("a" * (WORD_TEXT_MAX_LENGTH + 1), status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
+def test_create_word_returns_422_error(text, status_code):
     """
-    Проверяет, что при попытке создать слово с пустым текстом
+    Проверяет, что при попытке создать слово с некорректным текстом
     возвращается ошибка валидации 422 Unprocessable Content.
 
+    Параметризованный тест:
+        - text = "" (пустая строка) – ожидается 422.
+        - text = "a" * (WORD_TEXT_MAX_LENGTH + 1) – текст превышает
+          максимально допустимую длину – ожидается 422.
+
     Предусловия:
-        - Поле "text" содержит пустую строку.
+        - Константа WORD_TEXT_MAX_LENGTH задаёт ограничение на длину текста слова.
 
     Действие:
-        - Выполняется POST-запрос к /words с пустым текстом.
+        - Выполняется POST-запрос к /words с переданным текстом.
 
     Ожидаемый результат:
         - HTTP-статус 422 Unprocessable Content.
+        - Тело ответа содержит детали ошибки валидации.
     """
     data = {
-        "text": "",
+        "text": text,
     }
 
     response = client.post("/words", json=data)
 
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-
-
-def test_create_word_with_too_long_text_returns_422_error():
-    """
-    Проверяет, что при попытке создать слово с текстом,
-    превышающим максимальную длину, возвращается ошибка валидации 422.
-
-    Предусловия:
-        - Длина переданного текста равна WORD_TEXT_MAX_LENGTH + 1.
-
-    Действие:
-        - Выполняется POST-запрос к /words со слишком длинным текстом.
-
-    Ожидаемый результат:
-        - HTTP-статус 422 Unprocessable Content.
-    """
-    data = {
-        "text": "a" * (WORD_TEXT_MAX_LENGTH + 1),
-    }
-
-    response = client.post("/words", json=data)
-
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    assert response.status_code == status_code
 
 
 def test_words_list(test_words):
