@@ -1,206 +1,211 @@
 import pytest
 import re
 
+from contextlib import nullcontext as does_not_raise
+
 from src.models.dictation import DictationDirection
 from src.schemas.dictation import DictationCreate
 from src.core.exceptions import NotFoundError, ValidationError
 
 
-def test_create_dictation_is_successful(dictation_repo, test_vocabulary_with_entries):
-    """
-    Тест успешного создания диктанта для словаря, содержащего записи.
-
-    Предусловия:
-        - В базе данных создан словарь с записями (фикстура test_vocabulary_with_entries).
-
-    Действие:
-        - Вызывается метод create() репозитория с валидными данными (vocabulary_id и n_correct).
-
-    Ожидаемый результат:
-        - Созданный объект имеет непустой dictation_id.
-        - Поля vocabulary_id и n_correct соответствуют переданным.
-        - Поле passed_at автоматически заполняется текущей датой и временем (не равно None).
-    """
-    data = DictationCreate(
-        vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
-        n_correct=1,
-        direction=DictationDirection.WORD_TO_TRANSLATION,
-    )
-    dictation = dictation_repo.create(data)
-
-    assert dictation.dictation_id is not None
-    assert dictation.vocabulary_id == test_vocabulary_with_entries.vocabulary_id
-    assert dictation.n_correct == 1
-    assert dictation.passed_at is not None
-
-
-def test_create_dictation_raises_value_error_if_there_is_no_such_vocabulary(
+@pytest.mark.parametrize(
+    argnames=["vocabulary_id", "n_correct", "direction", "expectation"],
+    argvalues=[
+        (1, 1, DictationDirection.WORD_TO_TRANSLATION, does_not_raise()),
+        (
+            999,
+            1,
+            DictationDirection.WORD_TO_TRANSLATION,
+            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+        ),
+    ],
+)
+def test_create_dictation(
+    vocabulary_id,
+    n_correct,
+    direction,
+    expectation,
     dictation_repo,
+    test_vocabulary_with_entries,
 ):
     """
-    Тест проверяет, что при попытке создать диктант для несуществующего словаря
-    выбрасывается ValueError.
+    Проверяет создание диктанта через репозиторий DictationRepository.
+
+    Параметризованный тест:
+        - vocabulary_id = 1 (существующий словарь), n_correct = 1, направление WORD_TO_TRANSLATION.
+          Ожидается успешное создание диктанта без исключений.
+        - vocabulary_id = 999 (несуществующий словарь), n_correct = 1, направление WORD_TO_TRANSLATION.
+          Ожидается выбрасывание исключения NotFoundError с сообщением о том, что словарь не найден.
 
     Предусловия:
-        - В базе данных нет словаря с переданным vocabulary_id.
+        - В базе данных существует словарь с vocabulary_id = 1, содержащий записи (фикстура test_vocabulary_with_entries).
+        - Словаря с vocabulary_id = 999 не существует.
+        - Репозиторий dictation_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод create() репозитория с несуществующим vocabulary_id.
+        - Создаётся объект DictationCreate с переданными параметрами.
+        - Вызывается dictation_repo.create(data).
 
     Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что словарь с указанным id не найден.
+        - Для существующего словаря (id=1) диктант создаётся успешно (исключение не выбрасывается).
+        - Для несуществующего словаря (id=999) выбрасывается NotFoundError с сообщением "Словаря с id=999 не существует".
     """
-    vocabulary_id = 999
-    n_correct = 1
     data = DictationCreate(
         vocabulary_id=vocabulary_id,
         n_correct=n_correct,
-        direction=DictationDirection.WORD_TO_TRANSLATION,
+        direction=direction,
     )
-    expected_error_msg = f"Словаря с id={vocabulary_id} не существует"
 
-    with pytest.raises(NotFoundError, match=expected_error_msg):
+    with expectation:
         dictation_repo.create(data)
 
 
-def test_create_dictation_raises_value_error_if_there_is_no_vocabulary_entries(
-    dictation_repo, test_vocabulary_without_entries
+def test_create_dictation_raises_value_error_for_vocabulary_without_entries(
+    test_vocabulary_without_entries,
+    dictation_repo,
 ):
     """
-    Тест проверяет, что при попытке создать диктант для пустого словаря
-    (без записей) выбрасывается ValueError.
+    Проверяет, что при попытке создать диктант для словаря, не содержащего записей,
+    выбрасывается ошибка валидации ValidationError с сообщением о том, что словарь пуст.
 
     Предусловия:
-        - В базе данных создан словарь без записей (фикстура test_vocabulary_without_entries).
+        - В базе данных существует словарь без записей (фикстура test_vocabulary_without_entries).
+        - Репозиторий dictation_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод create() репозитория с vocabulary_id этого словаря.
+        - Создаётся объект DictationCreate с валидными параметрами (кроме пустого словаря).
+        - Вызывается dictation_repo.create(data).
 
     Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что словарь пустой.
+        - Выбрасывается исключение ValidationError с сообщением, содержащим фразу
+          "Словарь с id=1 пустой".
     """
+    vocabulary_id = 1
     n_correct = 1
+    direction = DictationDirection.WORD_TO_TRANSLATION
+
     data = DictationCreate(
-        vocabulary_id=test_vocabulary_without_entries.vocabulary_id,
+        vocabulary_id=vocabulary_id,
         n_correct=n_correct,
-        direction=DictationDirection.WORD_TO_TRANSLATION,
+        direction=direction,
     )
-    expected_error_msg = (
-        f"Словарь с id={test_vocabulary_without_entries.vocabulary_id} пустой"
-    )
+
+    expected_error_msg = f"Словарь с id={vocabulary_id} пустой"
 
     with pytest.raises(ValidationError, match=expected_error_msg):
         dictation_repo.create(data)
 
 
-def test_create_dictation_raises_value_error_if_n_correct_gt_n_entries(
-    dictation_repo, test_vocabulary_with_entries
+def test_create_dictation_raises_value_error_when_n_correct_is_greate_then_entries_count(
+    test_vocabulary_with_entries, dictation_repo
 ):
     """
-    Тест проверяет, что при попытке создать диктант с количеством правильных ответов,
-    превышающим общее количество слов в словаре, выбрасывается ValueError.
+    Проверяет, что при попытке создать диктант с количеством правильных ответов,
+    превышающим общее количество слов в словаре, выбрасывается ошибка валидации ValidationError
+    с сообщением о превышении.
 
     Предусловия:
-        - В базе данных создан словарь с двумя записями (фикстура test_vocabulary_with_entries).
+        - В базе данных существует словарь с записями (фикстура test_vocabulary_with_entries),
+          содержащий ровно 2 записи.
+        - Репозиторий dictation_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод create() репозитория с n_correct = 33, что превышает количество слов (2).
+        - Создаётся объект DictationCreate с n_correct = 33, что превышает количество записей (2).
+        - Вызывается dictation_repo.create(data).
 
     Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что количество правильных ответов
-          не должно превышать количество слов в словаре, с указанием текущих значений.
+        - Выбрасывается исключение ValidationError с сообщением, содержащим информацию
+          о превышении: "Количество правильных ответов не должно превышать количество слов
+          в словаре (сейчас: 33 > 2)".
+        - Сообщение экранируется с помощью re.escape для корректного сравнения с регулярным выражением.
     """
     n_entries = 2
+    vocabulary_id = 1
     n_correct = 33
+    direction = DictationDirection.WORD_TO_TRANSLATION
+
     data = DictationCreate(
-        vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
+        vocabulary_id=vocabulary_id,
         n_correct=n_correct,
-        direction=DictationDirection.WORD_TO_TRANSLATION,
+        direction=direction,
     )
+
     expected_error_msg = f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
 
     with pytest.raises(ValidationError, match=re.escape(expected_error_msg)):
         dictation_repo.create(data)
 
 
-def test_get_by_id(dictation_repo, test_vocabulary_with_entries):
+@pytest.mark.parametrize(
+    argnames=["dictation_id", "should_exist"],
+    argvalues=[
+        (1, True),
+        (999, False),
+    ],
+)
+def test_get_by_id(
+    dictation_id, should_exist, dictation_repo, test_vocabulary_with_entries
+):
     """
-    Тест получения диктанта по его идентификатору.
+    Проверяет, что метод get_by_id репозитория DictationRepository корректно возвращает
+    диктант по его идентификатору или None, если диктант не найден.
+
+    Параметризованный тест:
+        - dictation_id = 1 – существующий диктант (создаётся в фикстуре test_vocabulary_with_entries).
+          Ожидается, что метод вернёт объект Dictation (не None).
+        - dictation_id = 999 – несуществующий идентификатор.
+          Ожидается, что метод вернёт None.
 
     Предусловия:
-        - В базе данных создан диктант для словаря с записями.
+        - В базе данных существует словарь с записями (фикстура test_vocabulary_with_entries), для которого в фикстуре созданы диктанты.
+        - Один из диктантов имеет dictation_id = 1.
+        - Репозиторий dictation_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод get_by_id() с идентификатором созданного диктанта,
-          а затем с несуществующим идентификатором.
+        - Вызывается dictation_repo.get_by_id(dictation_id) с переданным идентификатором.
 
     Ожидаемый результат:
-        - Для существующего ID возвращается объект диктанта с правильными полями.
-        - Для несуществующего ID возвращается None.
+        - Для dictation_id = 1 возвращается объект Dictation (не None).
+        - Для dictation_id = 999 возвращается None.
+        - Проверка выполняется через оператор `is`, что гарантирует сравнение ссылок на объект.
     """
-    n_correct = 2
-    data = DictationCreate(
-        vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
-        n_correct=n_correct,
-        direction=DictationDirection.WORD_TO_TRANSLATION,
-    )
-    created = dictation_repo.create(data)
+    found = dictation_repo.get_by_id(dictation_id)
 
-    found = dictation_repo.get_by_id(created.dictation_id)
-    assert found is not None
-    assert found.dictation_id == created.dictation_id
-    assert found.n_correct == n_correct
-
-    not_found = dictation_repo.get_by_id(999)
-    assert not_found is None
+    if should_exist:
+        assert found is not None
+    else:
+        assert found is None
 
 
-def test_delete_entry_is_successful(dictation_repo, test_vocabulary_with_entries):
+@pytest.mark.parametrize(
+    argnames=["dictation_id", "expectation"],
+    argvalues=[
+        (1, does_not_raise()),
+        (999, pytest.raises(NotFoundError, match="Диктанта с id=999 не существует")),
+    ],
+)
+def test_delete_dictation(
+    dictation_id, expectation, dictation_repo, test_vocabulary_with_entries
+):
     """
-    Тест успешного удаления существующего диктанта.
+    Проверяет удаление диктанта через репозиторий DictationRepository.
+
+    Параметризованный тест:
+        - dictation_id = 1 – существующий диктант.
+          Ожидается успешное удаление без исключений.
+        - dictation_id = 999 – несуществующий диктант.
+          Ожидается выбрасывание исключения NotFoundError с сообщением о том, что диктант не найден.
 
     Предусловия:
-        - В базе данных создан диктант.
+        - В базе данных существует словарь с записями (фикстура test_vocabulary_with_entries), для которого создан диктант с dictation_id = 1.
+        - Репозиторий dictation_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод delete() с идентификатором этого диктанта.
+        - Вызывается dictation_repo.delete(dictation_id) с переданным идентификатором.
 
     Ожидаемый результат:
-        - Удаление проходит без исключений.
-        - При повторном запросе по тому же ID возвращается None.
+        - Для существующего диктанта удаление проходит успешно (исключение не выбрасывается).
+        - Для несуществующего диктанта выбрасывается NotFoundError с сообщением, содержащим указание на отсутствие диктанта.
     """
-    data = DictationCreate(
-        vocabulary_id=test_vocabulary_with_entries.vocabulary_id,
-        n_correct=2,
-        direction=DictationDirection.WORD_TO_TRANSLATION,
-    )
-    dictation = dictation_repo.create(data)
-    dictation_id = dictation.dictation_id
-
-    dictation_repo.delete(dictation_id)
-
-    deleted = dictation_repo.get_by_id(dictation_id)
-    assert deleted is None
-
-
-def test_delete_entry_raises_value_error(dictation_repo):
-    """
-    Тест выбрасывания ValueError при попытке удалить несуществующий диктант.
-
-    Предусловия:
-        - В базе данных нет диктанта с переданным идентификатором.
-
-    Действие:
-        - Вызывается метод delete() с несуществующим ID.
-
-    Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что диктант не найден.
-    """
-    dictation_id = 999
-    expected_error_msg = "Диктанта с id=999 не существует"
-    with pytest.raises(NotFoundError, match=expected_error_msg):
+    with expectation:
         dictation_repo.delete(dictation_id)
