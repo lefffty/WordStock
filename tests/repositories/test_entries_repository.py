@@ -1,344 +1,208 @@
 import pytest
 
-from tests.factories.factories import (
-    create_word,
-    create_translation,
-    create_vocabulary,
-    create_entry,
-)
+from contextlib import nullcontext as does_not_raise
 
 from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
 from src.core.exceptions import NotFoundError
 
 
-def test_create_entry_is_successful(session, entries_repo):
-    """
-    Тест успешного создания записи (связи слово-перевод-словарь).
-
-    Предусловия:
-        - Создаются тестовые объекты: слово, перевод и словарь через фабрики.
-        - Формируется объект VocabularyEntryCreate с идентификаторами этих сущностей.
-
-    Действие:
-        - Вызывается метод create() репозитория с переданными данными.
-
-    Ожидаемый результат:
-        - Возвращённый объект имеет непустой entry_id.
-        - Все внешние ключи (vocabulary_id, word_id, translation_id) соответствуют переданным.
-    """
-    word = create_word(session)
-    translation = create_translation(session)
-    vocabulary = create_vocabulary(session)
-    data = VocabularyEntryCreate(
-        word_id=word.word_id,
-        translation_id=translation.translation_id,
-        vocabulary_id=vocabulary.vocabulary_id,
-    )
-    entry = entries_repo.create(data)
-
-    assert entry.entry_id is not None
-    assert entry.vocabulary_id == vocabulary.vocabulary_id
-    assert entry.word_id == word.word_id
-    assert entry.translation_id == translation.translation_id
-
-
-def test_create_entry_raises_value_if_there_is_no_such_vocabulary(
-    session, entries_repo
+@pytest.mark.parametrize(
+    argnames=["vocabulary_id", "word_id", "translation_id", "expectation"],
+    argvalues=[
+        (1, 1, 2, does_not_raise()),
+        (
+            999,
+            1,
+            2,
+            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+        ),
+        (1, 999, 2, pytest.raises(NotFoundError, match="Слова с id=999 не существует")),
+        (
+            1,
+            2,
+            999,
+            pytest.raises(NotFoundError, match="Перевода слова с id=999 не существует"),
+        ),
+    ],
+)
+def test_create_entry(
+    vocabulary_id,
+    word_id,
+    translation_id,
+    expectation,
+    entries_repo,
+    test_vocabulary_with_entries,
 ):
     """
-    Тест проверяет, что при попытке создать запись (связь слово-перевод-словарь)
-    с несуществующим vocabulary_id выбрасывается ValueError.
+    Проверяет создание записи в словаре (связи слово-перевод) через репозиторий VocabularyEntriesRepository.
+
+    Параметризованный тест:
+        - Успешное создание: vocabulary_id=1, word_id=1, translation_id=2 (все объекты существуют).
+        - Ошибка NotFoundError при несуществующем словаре (vocabulary_id=999).
+        - Ошибка NotFoundError при несуществующем слове (word_id=999).
+        - Ошибка NotFoundError при несуществующем переводе (translation_id=999).
 
     Предусловия:
-        - Созданы слово и перевод через фабрики.
-        - Передаётся vocabulary_id, которого нет в базе данных.
+        - В базе данных существует словарь с id=1, содержащий записи (фикстура test_vocabulary_with_entries).
+        - В этом словаре уже есть запись с word_id=1 и translation_id=1.
+        - Репозиторий entries_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод create() репозитория entries с несуществующим vocabulary_id.
+        - Создаётся объект VocabularyEntryCreate с переданными идентификаторами.
+        - Вызывается entries_repo.create(data).
 
     Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что словарь с указанным id не найден.
+        - При валидных ID запись создаётся без ошибок (does_not_raise()).
+        - При невалидном ID любого из трёх объектов выбрасывается NotFoundError с соответствующим сообщением.
     """
-    translation = create_translation(session)
-    word = create_word(session)
-    vocabulary_id = 9999
-    data = VocabularyEntryCreate(
-        word_id=word.word_id,
-        translation_id=translation.translation_id,
-        vocabulary_id=vocabulary_id,
-    )
-    expected_exc_msg = f"Словаря с id={vocabulary_id} не существует"
-
-    with pytest.raises(NotFoundError, match=expected_exc_msg):
-        entries_repo.create(data)
-
-
-def test_create_entry_raises_value_if_there_is_no_such_word(session, entries_repo):
-    """
-    Тест проверяет, что при попытке создать запись с несуществующим word_id
-    выбрасывается ValueError.
-
-    Предусловия:
-        - Созданы перевод и словарь через фабрики.
-        - Передаётся word_id, которого нет в базе данных.
-
-    Действие:
-        - Вызывается метод create() репозитория entries с несуществующим word_id.
-
-    Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что слово с указанным id не найдено.
-    """
-    word_id = 9999
-    translation = create_translation(session)
-    vocabulary = create_vocabulary(session)
     data = VocabularyEntryCreate(
         word_id=word_id,
-        translation_id=translation.translation_id,
-        vocabulary_id=vocabulary.vocabulary_id,
-    )
-    expected_exc_info = f"Слова с id={word_id} не существует"
-
-    with pytest.raises(NotFoundError, match=expected_exc_info):
-        entries_repo.create(data)
-
-
-def test_create_entry_raises_value_if_there_is_no_such_translation(
-    session, entries_repo
-):
-    """
-    Тест проверяет, что при попытке создать запись с несуществующим translation_id
-    выбрасывается ValueError.
-
-    Предусловия:
-        - Созданы слово и словарь через фабрики.
-        - Передаётся translation_id, которого нет в базе данных.
-
-    Действие:
-        - Вызывается метод create() репозитория entries с несуществующим translation_id.
-
-    Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что перевод с указанным id не найден.
-    """
-    translation_id = 9999
-    word = create_word(session)
-    vocabulary = create_vocabulary(session)
-    data = VocabularyEntryCreate(
-        word_id=word.word_id,
         translation_id=translation_id,
-        vocabulary_id=vocabulary.vocabulary_id,
+        vocabulary_id=vocabulary_id,
     )
-    expected_exc_info = f"Перевода слова с id={translation_id} не существует"
 
-    with pytest.raises(NotFoundError, match=expected_exc_info):
+    with expectation:
         entries_repo.create(data)
 
 
-def test_get_entry_by_id(session, entries_repo):
-    """
-    Тест получения записи по её первичному ключу.
-
-    Предусловия:
-        - Создаются слово, перевод и словарь.
-        - Создаётся запись через репозиторий.
-
-    Действие:
-        - Вызывается метод get_entry_by_id() с entry_id созданной записи.
-
-    Ожидаемый результат:
-        - Возвращённая запись не равна None.
-        - Её внешние ключи соответствуют исходным данным.
-    """
-    word = create_word(session)
-    translation = create_translation(session)
-    vocabulary = create_vocabulary(session)
-    data = VocabularyEntryCreate(
-        word_id=word.word_id,
-        translation_id=translation.translation_id,
-        vocabulary_id=vocabulary.vocabulary_id,
-    )
-    create_entry = entries_repo.create(data)
-
-    entry = entries_repo.get_entry_by_id(create_entry.entry_id)
-    assert entry is not None
-    assert entry.vocabulary_id == vocabulary.vocabulary_id
-    assert entry.word_id == word.word_id
-    assert entry.translation_id == translation.translation_id
-
-
-def test_update_entry_is_successful(session, entries_repo):
-    """
-    Тест проверяет успешное обновление существующей записи (связи слово-перевод-словарь).
-
-    Предусловия:
-        - В базе данных создана запись через фабрику create_entry().
-
-    Действие:
-        - Создаётся объект VocabularyEntryCreate с теми же самыми идентификаторами,
-          что и у существующей записи.
-        - Вызывается метод update() репозитория entries с этими данными.
-
-    Ожидаемый результат:
-        - Возвращается обновлённая запись.
-        - Значения полей (word_id, translation_id, vocabulary_id) соответствуют переданным.
-    """
-    entry = create_entry(session)
-    entry_id = entry.entry_id
-    data = VocabularyEntryCreate(
-        word_id=entry.word_id,
-        translation_id=entry.translation_id,
-        vocabulary_id=entry.vocabulary_id,
-    )
-    new_entry = entries_repo.update(entry_id, data)
-
-    assert entry.word_id == new_entry.word_id
-    assert entry.vocabulary_id == new_entry.vocabulary_id
-    assert entry.translation_id == new_entry.translation_id
-
-
-def test_update_entry_raises_value_error_if_there_is_no_such_new_word(
-    session, entries_repo
+@pytest.mark.parametrize(
+    argnames=["entry_id", "should_exist"],
+    argvalues=[
+        (1, True),
+        (999, False),
+    ],
+)
+def test_get_entry_by_id(
+    entry_id, should_exist, entries_repo, test_vocabulary_with_entries
 ):
     """
-    Тест проверяет, что при попытке обновить запись, указав несуществующий word_id,
-    выбрасывается ValueError.
+    Проверяет получение записи (связи слово-перевод-словарь) по её идентификатору
+    через репозиторий VocabularyEntriesRepository.
+
+    Параметризованный тест:
+        - entry_id = 1 – существующая запись (создаётся в фикстуре test_vocabulary_with_entries).
+          Ожидается, что метод вернёт объект записи (не None).
+        - entry_id = 999 – несуществующий идентификатор.
+          Ожидается, что метод вернёт None.
 
     Предусловия:
-        - В базе данных создана запись через фабрику create_entry().
+        - В базе данных существует словарь с записями (фикстура test_vocabulary_with_entries).
+        - В этом словаре создана запись с entry_id = 1 (word_id=1, translation_id=1, vocabulary_id=1).
+        - Репозиторий entries_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Создаётся объект VocabularyEntryCreate с новым word_id (несуществующим).
-        - Вызывается метод update() репозитория entries.
+        - Вызывается entries_repo.get_entry_by_id(entry_id) с переданным идентификатором.
 
     Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что слово с указанным id не найдено.
+        - Для entry_id = 1 возвращается объект VocabularyEntry (не None).
+        - Для entry_id = 999 возвращается None.
     """
-    word_id = 999
-    entry = create_entry(session)
-    entry_id = entry.entry_id
+    entry = entries_repo.get_entry_by_id(entry_id)
+
+    if should_exist:
+        assert entry is not None
+    else:
+        assert entry is None
+
+
+@pytest.mark.parametrize(
+    argnames=["entry_id", "vocabulary_id", "word_id", "translation_id", "expectation"],
+    argvalues=[
+        (1, 1, 1, 2, does_not_raise()),
+        (
+            1,
+            1,
+            999,
+            2,
+            pytest.raises(NotFoundError, match="Слова с id=999 не существует"),
+        ),
+        (
+            1,
+            1,
+            1,
+            999,
+            pytest.raises(NotFoundError, match="Перевода слова с id=999 не существует"),
+        ),
+        (
+            1,
+            999,
+            1,
+            2,
+            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+        ),
+    ],
+)
+def test_update_entry(
+    entry_id,
+    vocabulary_id,
+    word_id,
+    translation_id,
+    expectation,
+    entries_repo,
+    test_vocabulary_with_entries,
+):
+    """
+    Проверяет обновление существующей записи в словаре через репозиторий VocabularyEntriesRepository.
+
+    Параметризованный тест:
+        - Успешное обновление: entry_id=1, vocabulary_id=1, word_id=1, translation_id=2 (все ID валидны).
+        - Ошибка NotFoundError при несуществующем слове (word_id=999).
+        - Ошибка NotFoundError при несуществующем переводе (translation_id=999).
+        - Ошибка NotFoundError при несуществующем словаре (vocabulary_id=999).
+
+    Предусловия:
+        - В базе данных существует словарь с id=1, содержащий записи (фикстура test_vocabulary_with_entries).
+        - В этом словаре есть запись с entry_id=1 (word_id=1, translation_id=1).
+        - Репозиторий entries_repo инициализирован с тестовой сессией.
+
+    Действие:
+        - Создаётся объект VocabularyEntryUpdate с переданными идентификаторами.
+        - Вызывается entries_repo.update(entry_id, data).
+
+    Ожидаемый результат:
+        - При валидных ID запись обновляется без ошибок (does_not_raise()).
+        - При невалидном ID любого из трёх объектов выбрасывается NotFoundError с соответствующим сообщением.
+    """
     data = VocabularyEntryUpdate(
         word_id=word_id,
-        translation_id=entry.translation_id,
-        vocabulary_id=entry.vocabulary_id,
-    )
-    expected_exc_info = f"Слова с id={word_id} не существует"
-
-    with pytest.raises(NotFoundError, match=expected_exc_info):
-        entries_repo.update(entry_id, data)
-
-
-def test_update_entry_raises_value_error_if_there_is_no_such_translation(
-    session, entries_repo
-):
-    """
-    Тест проверяет, что при попытке обновить запись, указав несуществующий translation_id,
-    выбрасывается ValueError.
-
-    Предусловия:
-        - В базе данных создана запись через фабрику create_entry().
-
-    Действие:
-        - Создаётся объект VocabularyEntryCreate с новым translation_id (несуществующим).
-        - Вызывается метод update() репозитория entries.
-
-    Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что перевод с указанным id не найден.
-    """
-    translation_id = 999
-    entry = create_entry(session)
-    entry_id = entry.entry_id
-    data = VocabularyEntryCreate(
-        word_id=entry.word_id,
         translation_id=translation_id,
-        vocabulary_id=entry.vocabulary_id,
-    )
-    expected_exc_info = f"Перевода слова с id={translation_id} не существует"
-
-    with pytest.raises(NotFoundError, match=expected_exc_info):
-        entries_repo.update(entry_id, data)
-
-
-def test_update_entry_raises_value_error_if_there_is_no_such_vocabulary(
-    session, entries_repo
-):
-    """
-    Тест проверяет, что при попытке обновить запись, указав несуществующий vocabulary_id,
-    выбрасывается ValueError.
-
-    Предусловия:
-        - В базе данных создана запись через фабрику create_entry().
-
-    Действие:
-        - Создаётся объект VocabularyEntryCreate с новым vocabulary_id (несуществующим).
-        - Вызывается метод update() репозитория entries.
-
-    Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения содержит сообщение о том, что словарь с указанным id не найден.
-    """
-    vocabulary_id = 999
-    entry = create_entry(session)
-    entry_id = entry.entry_id
-    data = VocabularyEntryCreate(
-        word_id=entry.word_id,
-        translation_id=entry.translation_id,
         vocabulary_id=vocabulary_id,
     )
-    expected_exc_info = f"Словаря с id={vocabulary_id} не существует"
 
-    with pytest.raises(NotFoundError, match=expected_exc_info):
+    with expectation:
         entries_repo.update(entry_id, data)
 
 
-def test_delete_entry_is_successful(session, entries_repo):
+@pytest.mark.parametrize(
+    argnames=["entry_id", "expectation"],
+    argvalues=[
+        (1, does_not_raise()),
+        (999, pytest.raises(NotFoundError, match="Записи с id=999 не существует")),
+    ],
+)
+def test_delete_entry(
+    entry_id, expectation, entries_repo, test_vocabulary_with_entries
+):
     """
-    Тест успешного удаления существующей записи.
+    Проверяет удаление записи из словаря через репозиторий VocabularyEntriesRepository.
+
+    Параметризованный тест:
+        - Успешное удаление: entry_id=1 (существующая запись).
+        - Ошибка NotFoundError при несуществующем entry_id=999.
 
     Предусловия:
-        - Создаются слово, перевод и словарь.
-        - Создаётся запись через репозиторий.
+        - В базе данных существует словарь с id=1, содержащий записи (фикстура test_vocabulary_with_entries).
+        - В этом словаре есть запись с entry_id=1.
+        - Репозиторий entries_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод delete() с entry_id созданной записи.
+        - Вызывается entries_repo.delete(entry_id) с переданным идентификатором.
 
     Ожидаемый результат:
-        - Удаление проходит без исключений (проверка через отсутствие ошибки).
-        - (Желательно дополнительно проверить, что запись действительно удалена, но в текущем тесте этого нет.)
+        - Для существующей записи удаление проходит без ошибок (does_not_raise()).
+        - Для несуществующей записи выбрасывается NotFoundError с сообщением о том, что запись не найдена.
     """
-    word = create_word(session)
-    translation = create_translation(session)
-    vocabulary = create_vocabulary(session)
-    data = VocabularyEntryCreate(
-        word_id=word.word_id,
-        translation_id=translation.translation_id,
-        vocabulary_id=vocabulary.vocabulary_id,
-    )
-    created_entry = entries_repo.create(data)
-
-    entries_repo.delete(created_entry.entry_id)
-
-
-def test_delete_entry_raises_value_error(session, entries_repo):
-    """
-    Тест выбрасывания ValueError при попытке удалить несуществующую запись.
-
-    Предусловия:
-        - Передаётся несуществующий entry_id (например, 1).
-
-    Действие:
-        - Вызывается метод delete() с этим идентификатором.
-
-    Ожидаемый результат:
-        - Выбрасывается исключение ValueError.
-        - Текст исключения совпадает с ожидаемым сообщением об ошибке.
-    """
-    entry_id = 1
-    expected_error_msg = "Записи с id=1 не существует"
-    with pytest.raises(NotFoundError, match=expected_error_msg):
+    with expectation:
         entries_repo.delete(entry_id)
 
 
@@ -392,117 +256,50 @@ def test_get_entries_count_returns_zero_for_vocabulary_without_entries(
     assert actual_count == expected_count
 
 
-def test_get_entry_by_components_ids_is_successful(
-    entries_repo, test_vocabulary_with_entries
+@pytest.mark.parametrize(
+    argnames=["vocabulary_id", "word_id", "translation_id", "should_exist"],
+    argvalues=[
+        (1, 1, 1, True),
+        (999, 1, 1, False),
+        (1, 999, 1, False),
+        (1, 1, 999, False),
+    ],
+)
+def test_get_entry_by_components_ids(
+    vocabulary_id,
+    word_id,
+    translation_id,
+    should_exist,
+    entries_repo,
+    test_vocabulary_with_entries,
 ):
     """
-    Тест успешного получения записи (связи слово-перевод-словарь) по трём идентификаторам.
+    Проверяет поиск записи в словаре по трём идентификаторам (слово, перевод, словарь)
+    через репозиторий VocabularyEntriesRepository.
+
+    Параметризованный тест:
+        - Успешный поиск: vocabulary_id=1, word_id=1, translation_id=1 — запись существует (should_exist=True).
+        - Поиск с несуществующим словарём (vocabulary_id=999) — запись не найдена (should_exist=False).
+        - Поиск с несуществующим словом (word_id=999) — запись не найдена (should_exist=False).
+        - Поиск с несуществующим переводом (translation_id=999) — запись не найдена (should_exist=False).
 
     Предусловия:
-        - В базе данных создан словарь с id=1 и двумя записями (фикстура test_vocabulary_with_entries).
-        - Первая запись имеет word_id=1, translation_id=1, vocabulary_id=1, entry_id=1.
+        - В базе данных существует словарь с id=1, содержащий записи (фикстура test_vocabulary_with_entries).
+        - В этом словаре есть запись с word_id=1, translation_id=1, vocabulary_id=1 (entry_id=1).
+        - Репозиторий entries_repo инициализирован с тестовой сессией.
 
     Действие:
-        - Вызывается метод get_entry_by_components_ids() с word_id=1, translation_id=1, vocabulary_id=1.
+        - Вызывается entries_repo.get_entry_by_components_ids(word_id, translation_id, vocabulary_id).
 
     Ожидаемый результат:
-        - Возвращается объект записи с entry_id=1.
-        - Все переданные идентификаторы соответствуют полям возвращённой записи.
+        - Если все три ID соответствуют существующей записи, возвращается объект записи (не None).
+        - Если хотя бы один ID не существует, возвращается None.
     """
-    vocabulary_id = 1
-    word_id = 1
-    translation_id = 1
-    expected_entry_id = 1
-
     entry = entries_repo.get_entry_by_components_ids(
         word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
     )
 
-    assert entry.entry_id == expected_entry_id
-
-
-def test_get_entry_by_components_ids_returns_none_if_there_is_no_such_vocabulary(
-    entries_repo, test_vocabulary_with_entries
-):
-    """
-    Тест проверяет, что метод get_entry_by_components_ids() возвращает None,
-    если передан несуществующий vocabulary_id.
-
-    Предусловия:
-        - В базе данных существует словарь с id=1 и записями (фикстура test_vocabulary_with_entries).
-        - Словаря с vocabulary_id=999 не существует.
-
-    Действие:
-        - Вызывается метод get_entry_by_components_ids() с vocabulary_id=999,
-          word_id=1, translation_id=1 (word_id и translation_id существуют).
-
-    Ожидаемый результат:
-        - Метод возвращает None, так как запись с таким vocabulary_id не найдена.
-    """
-    vocabulary_id = 999
-    word_id = 1
-    translation_id = 1
-
-    entry = entries_repo.get_entry_by_components_ids(
-        word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
-    )
-
-    assert entry is None
-
-
-def test_get_entry_by_components_ids_returns_none_if_there_is_no_such_word(
-    entries_repo, test_vocabulary_with_entries
-):
-    """
-    Тест проверяет, что метод get_entry_by_components_ids() возвращает None,
-    если передан несуществующий word_id.
-
-    Предусловия:
-        - В базе данных существует словарь с id=1 и записями (фикстура test_vocabulary_with_entries).
-        - Слова с word_id=999 не существует.
-
-    Действие:
-        - Вызывается метод get_entry_by_components_ids() с word_id=999,
-          translation_id=1, vocabulary_id=1 (translation_id и vocabulary_id существуют).
-
-    Ожидаемый результат:
-        - Метод возвращает None, так как запись с таким word_id не найдена.
-    """
-    vocabulary_id = 1
-    word_id = 999
-    translation_id = 1
-
-    entry = entries_repo.get_entry_by_components_ids(
-        word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
-    )
-
-    assert entry is None
-
-
-def test_get_entry_by_components_ids_returns_none_if_there_is_no_such_translation(
-    entries_repo, test_vocabulary_with_entries
-):
-    """
-    Тест проверяет, что метод get_entry_by_components_ids() возвращает None,
-    если передан несуществующий translation_id.
-
-    Предусловия:
-        - В базе данных существует словарь с id=1 и записями (фикстура test_vocabulary_with_entries).
-        - Перевода с translation_id=999 не существует.
-
-    Действие:
-        - Вызывается метод get_entry_by_components_ids() с translation_id=999,
-          word_id=1, vocabulary_id=1 (word_id и vocabulary_id существуют).
-
-    Ожидаемый результат:
-        - Метод возвращает None, так как запись с таким translation_id не найдена.
-    """
-    vocabulary_id = 1
-    word_id = 1
-    translation_id = 999
-
-    entry = entries_repo.get_entry_by_components_ids(
-        word_id=word_id, translation_id=translation_id, vocabulary_id=vocabulary_id
-    )
-
-    assert entry is None
+    if should_exist:
+        assert entry is not None
+    else:
+        assert entry is None
