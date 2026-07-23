@@ -1,7 +1,6 @@
 import json
-import os
 import tempfile
-import time
+import pytest
 
 from playwright.sync_api import expect
 
@@ -778,224 +777,85 @@ def test_import_with_valid_shows_modal_window(
     expect(modal_window).to_be_visible()
 
 
-def test_import_with_empty_json_array(vocabulary_with_entries_and_dictations_page):
-    """
-    Проверяет, что импорт пустого JSON-массива показывает модальное окно
-    с отчётом: добавлено 0, пропущено 0, ошибок 0.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Кнопка импорта видима.
-
-    Действие:
-        - Выбор пустого JSON-файла ([]).
-
-    Ожидаемый результат:
-        - Модальное окно появляется.
-        - Заголовок: "Импорт завершён".
-        - Текст отчёта: "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 0".
-    """
-    json_data = []
-
-    _, file_path = tempfile.mkstemp(suffix=".json")
-
-    with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
-
-    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
-
-    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
-        import_btn.click(force=True)
-
-    fc_chooser = fc_info.value
-    fc_chooser.set_files(file_path)
-
-    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
-    expect(modal_window).to_be_visible()
-
-    window_title = modal_window.locator(".swal2-title")
-    expect(window_title).to_have_text("Импорт завершён")
-
-    window_text = modal_window.locator(".swal2-html-container")
-    expected_report_text = "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 0"
-    expect(window_text).to_have_text(expected_report_text)
-
-
-def test_import_with_existing_duplicates(
+@pytest.mark.parametrize(
+    argnames=["file_content", "expected_report"],
+    argvalues=[
+        (
+            [
+                {"word": "word", "translation": "translation"},
+                {"word": "word", "translation": "translation"},
+            ],
+            "Добавлено: 1 Пропущено (дубли): 1 Ошибок: 0"
+        ),
+        (
+            [
+                {"word": "word", "translation": "translation"},
+            ],
+            "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0"
+        ),
+        (
+            [
+                {"word": "some word", "translation": "some translation"},
+            ],
+            "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0"
+        ),
+        (
+            [
+                {"word": "word", "text": "translation"},
+            ],
+            "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 1"
+        ),
+        (
+            [],
+            "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 0"
+        ),
+        (
+            [
+                {"word": "word", "translation": "слово"},
+            ],
+            "Добавлено: 0 Пропущено (дубли): 1 Ошибок: 0"
+        )
+    ],
+)
+def test_import_entries(
+    file_content,
+    expected_report,
     vocabulary_with_entries_and_dictations_page,
+    tmp_path
 ):
     """
-    Проверяет, что при импорте пары, которая уже существует в словаре,
-    она пропускается, и в отчёте увеличивается счётчик "Пропущено".
+    Проверяет, что при импорте JSON-файла с парами (слово, перевод) через кнопку «Импорт»
+    на странице словаря отображается корректное модальное окно с отчётом о добавленных,
+    пропущенных и ошибочных записях.
+
+    Параметризованный тест охватывает различные сценарии импорта:
+        - Дублирующиеся пары внутри одного файла.
+        - Импорт одной корректной пары.
+        - Импорт другой корректной пары (слово/перевод не пересекаются с существующими).
+        - Некорректные данные: отсутствует поле "translation" (вместо него "text").
+        - Пустой файл (пустой массив).
+        - Импорт пары, которая уже существует в словаре (должна быть пропущена).
 
     Предусловия:
-        - В словаре уже есть пара "word" -> "слово".
+        - Страница словаря с уже имеющимися записями открыта (фикстура vocabulary_with_entries_and_dictations_page).
+        - Временная директория tmp_path доступна для создания JSON-файла.
 
     Действие:
-        - Импорт файла с той же парой.
+        1. Создаётся временный JSON-файл с переданным содержимым (file_content).
+        2. Нажимается кнопка импорта (#import-btn).
+        3. В открывшемся диалоге выбора файла передаётся путь к созданному JSON-файлу.
+        4. Ожидается появление модального окна SweetAlert2.
+        5. Проверяется, что заголовок модального окна — «Импорт завершён».
+        6. Проверяется, что текст в контейнере .swal2-html-container совпадает с expected_report.
 
     Ожидаемый результат:
-        - Модальное окно с отчётом: "Добавлено: 0 Пропущено (дубли): 1 Ошибок: 0".
+        - Для каждого набора данных отчёт (expected_report) соответствует количеству добавленных,
+          пропущенных и ошибочных записей, которые должны быть показаны пользователю.
+        - В случае ошибок (например, отсутствие поля "translation") это фиксируется в отчёте.
     """
-    json_data = [
-        {
-            "word": "word",
-            "translation": "слово",
-        }
-    ]
+    file_path = tmp_path / "vocabulary_with_entries_and_dictations.json"
 
-    _, file_path = tempfile.mkstemp(suffix=".json")
-
-    with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
-
-    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
-
-    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
-        import_btn.click(force=True)
-
-    fc_chooser = fc_info.value
-    fc_chooser.set_files(file_path)
-
-    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
-    expect(modal_window).to_be_visible()
-
-    window_title = modal_window.locator(".swal2-title")
-    expect(window_title).to_have_text("Импорт завершён")
-
-    window_text = modal_window.locator(".swal2-html-container")
-    expected_report_text = "Добавлено: 0 Пропущено (дубли): 1 Ошибок: 0"
-    expect(window_text).to_have_text(expected_report_text)
-
-
-def test_import_with_duplicates_within_file(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что при импорте файла с дублирующимися парами внутри него
-    одна пара добавляется, вторая пропускается, и отчёт отражает это.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - В словаре нет пары "word" -> "translation".
-
-    Действие:
-        - Импорт файла с двумя одинаковыми парами.
-
-    Ожидаемый результат:
-        - Модальное окно с отчётом: "Добавлено: 1 Пропущено (дубли): 1 Ошибок: 0".
-    """
-    json_data = [
-        {"word": "word", "translation": "translation"},
-        {"word": "word", "translation": "translation"},
-    ]
-
-    _, file_path = tempfile.mkstemp(suffix=".json")
-
-    with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
-
-    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
-
-    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
-        import_btn.click(force=True)
-
-    fc_chooser = fc_info.value
-    fc_chooser.set_files(file_path)
-
-    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
-
-    window_title = modal_window.locator(".swal2-title")
-    expect(window_title).to_have_text("Импорт завершён")
-
-    window_text = modal_window.locator(".swal2-html-container")
-    expected_report_text = "Добавлено: 1 Пропущено (дубли): 1 Ошибок: 0"
-    expect(window_text).to_have_text(expected_report_text)
-
-
-def test_import_into_empty_vocabulary(vocabulary_without_entries_page):
-    """
-    Проверяет, что импорт в пустой словарь успешно добавляет все пары,
-    и после закрытия модального окна количество записей увеличивается.
-
-    Предусловия:
-        - Открыта страница пустого словаря.
-        - Количество записей равно 0.
-
-    Действие:
-        - Импорт файла с одной парой.
-        - Закрытие модального окна по кнопке OK.
-
-    Ожидаемый результат:
-        - Отчёт показывает: "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0".
-        - Количество строк становится 1.
-    """
-    json_data = [
-        {
-            "word": "word",
-            "translation": "translation",
-        }
-    ]
-
-    _, file_path = tempfile.mkstemp(suffix=".json")
-
-    with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
-
-    entries_before = vocabulary_without_entries_page.locator(".vocab-entry-row").count()
-
-    import_btn = vocabulary_without_entries_page.locator("#import-btn")
-
-    with vocabulary_without_entries_page.expect_file_chooser() as fc_info:
-        import_btn.click(force=True)
-
-    fc_chooser = fc_info.value
-    fc_chooser.set_files(file_path)
-
-    modal_window = vocabulary_without_entries_page.locator(".swal2-modal")
-
-    window_title = modal_window.locator(".swal2-title")
-    expect(window_title).to_have_text("Импорт завершён")
-
-    window_text = modal_window.locator(".swal2-html-container")
-    expected_report_text = "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0"
-    expect(window_text).to_have_text(expected_report_text)
-
-    ok_btn = vocabulary_without_entries_page.locator(".swal2-confirm")
-    ok_btn.click(force=True)
-
-    expect(vocabulary_without_entries_page.locator(".vocab-entry-row")).to_have_count(
-        entries_before + 1,
-        timeout=15000,
-    )
-
-
-def test_import_with_valid_data_shows_valid_import_information(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что модальное окно импорта содержит корректную информацию
-    о количестве добавленных, пропущенных и ошибочных записей.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Импорт валидного файла.
-
-    Ожидаемый результат:
-        - Заголовок "Импорт завершён".
-        - Текст: "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0".
-    """
-    json_data = [
-        {
-            "word": "some word",
-            "translation": "some translation",
-        }
-    ]
-
-    _, file_path = tempfile.mkstemp(suffix=".json")
-
-    with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
+    file_path.write_text(json.dumps(file_content, ensure_ascii=False, indent=4), encoding="utf-8")
 
     import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
@@ -1015,55 +875,7 @@ def test_import_with_valid_data_shows_valid_import_information(
     expect(window_title).to_have_text("Импорт завершён")
 
     window_text = modal_window.locator(".swal2-html-container")
-    expect(window_text).to_have_text("Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0")
-
-
-def test_import_with_invalid_data_show_valid_import_information(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что при импорте данных с отсутствующим полем (например, "translation")
-    ошибка фиксируется в отчёте и отображается в модальном окне.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Импорт файла с полем "text" вместо "translation".
-
-    Ожидаемый результат:
-        - Заголовок "Импорт завершён".
-        - Текст: "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 1".
-    """
-    json_data = [
-        {
-            "word": "word",
-            "text": "translation",
-        }
-    ]
-
-    _, file_path = tempfile.mkstemp(suffix=".json")
-
-    with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
-
-    import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
-
-    with vocabulary_with_entries_and_dictations_page.expect_file_chooser() as fc_info:
-        import_btn.click(force=True)
-
-    fc_chooser = fc_info.value
-    fc_chooser.set_files(file_path)
-
-    modal_window = vocabulary_with_entries_and_dictations_page.locator(".swal2-modal")
-    modal_window.wait_for(
-        timeout=15000,
-        state="visible",
-    )
-
-    window_title = modal_window.locator(".swal2-title")
-    expect(window_title).to_have_text("Импорт завершён")
-
-    window_text = modal_window.locator(".swal2-html-container")
-    expect(window_text).to_have_text("Добавлено: 0 Пропущено (дубли): 0 Ошибок: 1")
+    expect(window_text).to_have_text(expected_report)
 
 
 def test_import_with_valid_data_increases_entries_count(
@@ -1112,11 +924,3 @@ def test_import_with_valid_data_increases_entries_count(
     ).count()
 
     assert entries_before + 1 == entries_after
-
-    if os.path.exists(file_path):
-        for attempt in range(3):
-            try:
-                os.remove(file_path)
-                break
-            except PermissionError:
-                time.sleep(0.5)
