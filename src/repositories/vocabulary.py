@@ -201,10 +201,10 @@ class VocabularyRepository:
         if not vocabulary:
             raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
 
-        vocabularies_names = self.get_vocabularies_names()
-
         if name == vocabulary.name:
             return vocabulary
+
+        vocabularies_names = self.get_vocabularies_names()
 
         if name in vocabularies_names:
             raise VocabularyNameNotUniqueError(
@@ -264,6 +264,7 @@ class VocabularyRepository:
                 try:
                     word = word_repo.create(WordCreate(text=word_text))
                 except Exception as e:
+                    print(e.args)
                     errors.append(
                         f"Строка {idx + 1}: ошибка создания слова '{word_text}': {str(e)}"
                     )
