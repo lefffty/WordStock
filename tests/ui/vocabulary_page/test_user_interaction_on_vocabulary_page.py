@@ -4,6 +4,11 @@ import pytest
 
 from playwright.sync_api import expect
 
+from src.core.constants import (
+    WORD_TEXT_MAX_LENGTH,
+    TRANSLATION_TEXT_MAX_LENGTH,
+)
+
 
 def test_back_button_navigates_to_vocabulary_list(
     vocabulary_with_entries_and_dictations_page,
@@ -428,18 +433,14 @@ def test_submitting_form_with_correct_data_increases_entries_count(
     form.wait_for(state="visible", timeout=15000)
 
     new_word_field = form.locator("#new-word-input")
-    new_word_field.wait_for(timeout=15000, state="visible")
-    expect(new_word_field).to_be_visible()
     new_word_field.fill("Some word")
 
     new_translation_field = form.locator("#new-translation-input")
-    new_translation_field.wait_for(timeout=15000, state="visible")
-    expect(new_translation_field).to_be_visible()
     new_translation_field.fill("Какое-то слово")
 
-    submit_creation = form.locator("#save-entry-btn")
-    expect(submit_creation).to_be_visible()
-    submit_creation.click(force=True)
+    submit_btn = form.locator("#save-entry-btn")
+    expect(submit_btn).to_be_visible()
+    submit_btn.click(force=True)
 
     entries_after = vocabulary_with_entries_and_dictations_page.locator(
         ".vocab-entry-row"
@@ -448,292 +449,97 @@ def test_submitting_form_with_correct_data_increases_entries_count(
     assert entries_after == entries_before + 1
 
 
-def test_submitting_form_with_empty_word_data_displays_word_error(
+@pytest.mark.parametrize(
+    argnames=[
+        "word_input",
+        "translation_input",
+        "exp_word_error",
+        "exp_translation_error",
+    ],
+    argvalues=[
+        ("Some word", "Some translation", "", ""),
+        ("", "Some translation", "Введите слово", ""),
+        ("Some word", "", "", "Введите перевод"),
+        ("", "", "Введите слово", "Введите перевод"),
+        (
+            "a" * 10,
+            "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
+            "",
+            "Перевод не должен превышать 100 символов",
+        ),
+        (
+            "a" * (WORD_TEXT_MAX_LENGTH + 1),
+            "a" * 10,
+            "Слово не должно превышать 100 символов",
+            "",
+        ),
+        (
+            "a" * (WORD_TEXT_MAX_LENGTH + 1),
+            "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
+            "Слово не должно превышать 100 символов",
+            "Перевод не должен превышать 100 символов",
+        ),
+    ],
+)
+def test_submitting_add_entry_form(
+    word_input,
+    translation_input,
+    exp_word_error,
+    exp_translation_error,
     vocabulary_with_entries_and_dictations_page,
 ):
     """
-    Проверяет, что отправка формы с пустым полем "Слово" отображает ошибку под этим полем.
+    Проверяет валидацию полей формы добавления записи (слово + перевод) в словарь.
+
+    Параметризованный тест охватывает следующие сценарии:
+        - Валидные данные (оба поля заполнены корректно) – ошибок нет.
+        - Пустое поле "Слово" – ожидается ошибка "Введите слово".
+        - Пустое поле "Перевод" – ожидается ошибка "Введите перевод".
+        - Оба поля пустые – ожидаются обе ошибки.
+        - Слово валидно, перевод превышает максимальную длину – ошибка только для перевода.
+        - Слово превышает максимальную длину, перевод валиден – ошибка только для слова.
+        - Оба поля превышают максимальную длину – ошибки для обоих полей.
 
     Предусловия:
-        - Открыта страница словаря с записями.
-        - Открыта форма добавления записи.
+        - Открыта страница словаря с уже имеющимися записями
+          (фикстура vocabulary_with_entries_and_dictations_page).
+        - Форма добавления записи открыта (кнопка #add-entry-btn кликается внутри теста).
 
     Действие:
-        - Заполнение поля "Перевод".
-        - Клик по #save-entry-btn.
+        1. Клик по кнопке «Добавить слово» (#add-entry-btn).
+        2. Заполнение поля "Слово" значением word_input.
+        3. Заполнение поля "Перевод" значением translation_input.
+        4. Клик по кнопке «Сохранить» (#save-entry-btn).
 
     Ожидаемый результат:
-        - Появляется элемент #word-error с текстом ошибки.
+        - Под полем "Слово" отображается текст ошибки, равный exp_word_error
+          (если ошибки нет, ожидается пустая строка).
+        - Под полем "Перевод" отображается текст ошибки, равный exp_translation_error
+          (если ошибки нет, ожидается пустая строка).
+        - Ошибки появляются только в соответствующих полях и соответствуют ожидаемым сообщениям.
     """
     add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
-    add_btn.wait_for(state="visible", timeout=15000)
     add_btn.click(force=True)
 
     new_word_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-word-input"
     )
-    new_word_input.wait_for(timeout=15000, state="visible")
+    new_word_input.fill(word_input)
 
     new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
         "#new-translation-input"
     )
-    new_translation_input.wait_for(timeout=15000, state="visible")
-    new_translation_input.fill("Some translation")
+    new_translation_input.fill(translation_input)
 
     submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
     submit_btn.click(force=True)
 
-    vocabulary_with_entries_and_dictations_page.wait_for_selector(
-        "#word-error",
-        timeout=15000,
-        state="visible",
-    )
-    word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
-    expect(word_error).not_to_be_empty()
-
-
-def test_submitting_form_with_empty_translation_data_displays_translation_error(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что отправка формы с пустым полем "Перевод" отображает ошибку под этим полем.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Открыта форма добавления записи.
-
-    Действие:
-        - Заполнение поля "Слово".
-        - Клик по #save-entry-btn.
-
-    Ожидаемый результат:
-        - Появляется элемент #translation-error с текстом ошибки.
-    """
-    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
-    add_btn.wait_for(state="visible", timeout=15000)
-    add_btn.click(force=True)
-
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-word-input"
-    )
-    new_word_input.wait_for(timeout=15000, state="visible")
-    new_word_input.fill("Some word")
-
-    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-translation-input"
-    )
-    new_translation_input.wait_for(timeout=15000, state="visible")
-
-    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
-    submit_btn.click(force=True)
-
-    vocabulary_with_entries_and_dictations_page.wait_for_selector(
-        "#translation-error",
-        timeout=15000,
-        state="visible",
-    )
     translation_error = vocabulary_with_entries_and_dictations_page.locator(
         "#translation-error"
     )
-    expect(translation_error).not_to_be_empty()
-
-
-def test_submitting_new_entry_form_with_too_long_word_data_displays_word_error(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что отправка формы со словом, превышающим максимальную длину,
-    отображает ошибку под полем "Слово".
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Открыта форма добавления записи.
-
-    Действие:
-        - Ввод слова длиной 101 символ.
-        - Заполнение поля "Перевод".
-        - Клик по #save-entry-btn.
-
-    Ожидаемый результат:
-        - Появляется элемент #word-error с текстом ошибки.
-    """
-    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
-    add_btn.wait_for(state="visible", timeout=15000)
-    add_btn.click(force=True)
-
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-word-input"
-    )
-    new_word_input.wait_for(timeout=15000, state="visible")
-    new_word_input.fill("a" * 101)
-
-    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-translation-input"
-    )
-    new_translation_input.wait_for(timeout=15000, state="visible")
-    new_translation_input.fill("Some translation")
-
-    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
-    submit_btn.click(force=True)
-
-    vocabulary_with_entries_and_dictations_page.wait_for_selector(
-        "#word-error",
-        timeout=15000,
-        state="visible",
-    )
     word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
-    expect(word_error).not_to_be_empty()
-
-
-def test_submitting_new_entry_form_with_too_long_translation_data_displays_translation_error(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что отправка формы с переводом, превышающим максимальную длину,
-    отображает ошибку под полем "Перевод".
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Открыта форма добавления записи.
-
-    Действие:
-        - Заполнение поля "Слово".
-        - Ввод перевода длиной 101 символ.
-        - Клик по #save-entry-btn.
-
-    Ожидаемый результат:
-        - Появляется элемент #translation-error с текстом ошибки.
-    """
-    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
-    add_btn.wait_for(state="visible", timeout=15000)
-    add_btn.click(force=True)
-
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-word-input"
-    )
-    new_word_input.wait_for(timeout=15000, state="visible")
-    new_word_input.fill("a" * 10)
-
-    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-translation-input"
-    )
-    new_translation_input.wait_for(timeout=15000, state="visible")
-    new_translation_input.fill("a" * 101)
-
-    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
-    submit_btn.click(force=True)
-
-    vocabulary_with_entries_and_dictations_page.wait_for_selector(
-        "#translation-error",
-        timeout=15000,
-        state="visible",
-    )
-    translation_error = vocabulary_with_entries_and_dictations_page.locator(
-        "#translation-error"
-    )
-    expect(translation_error).not_to_be_empty()
-
-
-def test_submitting_with_empty_fields_data_displays_word_and_translation_errors(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что отправка формы с пустыми полями "Слово" и "Перевод" одновременно
-    отображает ошибки под обоими полями.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Открыта форма добавления записи.
-
-    Действие:
-        - Клик по #save-entry-btn без заполнения полей.
-
-    Ожидаемый результат:
-        - Появляются элементы #word-error и #translation-error, оба не пустые.
-    """
-    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
-    add_btn.wait_for(state="visible", timeout=15000)
-    add_btn.click(force=True)
-
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-word-input"
-    )
-    new_word_input.wait_for(timeout=15000, state="visible")
-
-    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-translation-input"
-    )
-    new_translation_input.wait_for(timeout=15000, state="visible")
-
-    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
-    submit_btn.click(force=True)
-
-    vocabulary_with_entries_and_dictations_page.wait_for_selector(
-        "#word-error",
-        timeout=15000,
-        state="visible",
-    )
-
-    word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
-    translation_error = vocabulary_with_entries_and_dictations_page.locator(
-        "#translation-error"
-    )
-
-    expect(word_error).not_to_be_empty()
-    expect(translation_error).not_to_be_empty()
-
-
-def test_submitting_with_too_long_fields_data_displays_word_and_translation_errors(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что отправка формы с обоими полями, превышающими максимальную длину,
-    отображает ошибки под обоими полями.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - Открыта форма добавления записи.
-
-    Действие:
-        - Ввод слова длиной 101 символ.
-        - Ввод перевода длиной 101 символ.
-        - Клик по #save-entry-btn.
-
-    Ожидаемый результат:
-        - Появляются элементы #word-error и #translation-error, оба не пустые.
-    """
-    add_btn = vocabulary_with_entries_and_dictations_page.locator("#add-entry-btn")
-    add_btn.wait_for(state="visible", timeout=15000)
-    add_btn.click(force=True)
-
-    new_word_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-word-input"
-    )
-    new_word_input.wait_for(timeout=15000, state="visible")
-    new_word_input.fill("a" * 101)
-
-    new_translation_input = vocabulary_with_entries_and_dictations_page.locator(
-        "#new-translation-input"
-    )
-    new_translation_input.wait_for(timeout=15000, state="visible")
-    new_translation_input.fill("a" * 101)
-
-    submit_btn = vocabulary_with_entries_and_dictations_page.locator("#save-entry-btn")
-    submit_btn.click(force=True)
-
-    vocabulary_with_entries_and_dictations_page.wait_for_selector(
-        "#word-error",
-        timeout=15000,
-        state="visible",
-    )
-
-    word_error = vocabulary_with_entries_and_dictations_page.locator("#word-error")
-    translation_error = vocabulary_with_entries_and_dictations_page.locator(
-        "#translation-error"
-    )
-
-    expect(word_error).not_to_be_empty()
-    expect(translation_error).not_to_be_empty()
+    expect(translation_error).to_have_text(exp_translation_error)
+    expect(word_error).to_have_text(exp_word_error)
 
 
 def test_import_with_valid_shows_modal_window(
@@ -785,43 +591,37 @@ def test_import_with_valid_shows_modal_window(
                 {"word": "word", "translation": "translation"},
                 {"word": "word", "translation": "translation"},
             ],
-            "Добавлено: 1 Пропущено (дубли): 1 Ошибок: 0"
+            "Добавлено: 1 Пропущено (дубли): 1 Ошибок: 0",
         ),
         (
             [
                 {"word": "word", "translation": "translation"},
             ],
-            "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0"
+            "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0",
         ),
         (
             [
                 {"word": "some word", "translation": "some translation"},
             ],
-            "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0"
+            "Добавлено: 1 Пропущено (дубли): 0 Ошибок: 0",
         ),
         (
             [
                 {"word": "word", "text": "translation"},
             ],
-            "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 1"
+            "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 1",
         ),
-        (
-            [],
-            "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 0"
-        ),
+        ([], "Добавлено: 0 Пропущено (дубли): 0 Ошибок: 0"),
         (
             [
                 {"word": "word", "translation": "слово"},
             ],
-            "Добавлено: 0 Пропущено (дубли): 1 Ошибок: 0"
-        )
+            "Добавлено: 0 Пропущено (дубли): 1 Ошибок: 0",
+        ),
     ],
 )
 def test_import_entries(
-    file_content,
-    expected_report,
-    vocabulary_with_entries_and_dictations_page,
-    tmp_path
+    file_content, expected_report, vocabulary_with_entries_and_dictations_page, tmp_path
 ):
     """
     Проверяет, что при импорте JSON-файла с парами (слово, перевод) через кнопку «Импорт»
@@ -855,7 +655,9 @@ def test_import_entries(
     """
     file_path = tmp_path / "vocabulary_with_entries_and_dictations.json"
 
-    file_path.write_text(json.dumps(file_content, ensure_ascii=False, indent=4), encoding="utf-8")
+    file_path.write_text(
+        json.dumps(file_content, ensure_ascii=False, indent=4), encoding="utf-8"
+    )
 
     import_btn = vocabulary_with_entries_and_dictations_page.locator("#import-btn")
 
