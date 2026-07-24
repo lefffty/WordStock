@@ -1,6 +1,11 @@
 from pydantic import BaseModel, field_validator
 
-from src.core.constants import WORD_TEXT_MAX_LENGTH, WORD_TEXT_MIN_LENGTH
+from src.core.constants import (
+    WORD_TEXT_MAX_LENGTH,
+    WORD_TEXT_MIN_LENGTH,
+    WORD_MIN_LENGTH_ERROR_MSG,
+    WORD_MAX_LENGTH_ERROR_MSG,
+)
 
 
 class WordCreate(BaseModel):
@@ -10,13 +15,9 @@ class WordCreate(BaseModel):
     @classmethod
     def validate_text(cls, v: str) -> str:
         if len(v) < WORD_TEXT_MIN_LENGTH:
-            raise ValueError(
-                f"Длина слова не должна быть меньше {WORD_TEXT_MIN_LENGTH} симв."
-            )
+            raise ValueError(WORD_MIN_LENGTH_ERROR_MSG)
         elif len(v) > WORD_TEXT_MAX_LENGTH:
-            raise ValueError(
-                f"Длина слова не должна быть больше {WORD_TEXT_MAX_LENGTH} симв."
-            )
+            raise ValueError(WORD_MAX_LENGTH_ERROR_MSG)
         return v
 
 
