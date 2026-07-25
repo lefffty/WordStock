@@ -5,6 +5,7 @@ from typing import List
 from src.api.dependencies import DatabaseDependency
 
 from src.repositories.vocabulary import VocabularyRepository
+from src.services.vocabulary import VocabularyService
 
 from src.schemas.vocabulary import (
     VocabularyList,
@@ -17,7 +18,6 @@ from src.schemas.vocabulary import (
 )
 
 from src.core.exceptions import NotFoundError, ValidationError
-from src.core.utils import parse_json_upload
 
 router = APIRouter(
     prefix="/vocabulary",
@@ -107,11 +107,10 @@ async def vocabulary_import(
     vocabulary_id: int = Path(ge=1),
     file: UploadFile = File(...),
 ):
-    data = await parse_json_upload(file)
-
     repo = VocabularyRepository(session)
+    service = VocabularyService(repo)
     try:
-        return repo.import_data(vocabulary_id, data)
+        return await service.import_vocabulary(vocabulary_id, file)
     except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -128,14 +127,10 @@ async def vocabulary_load(
     session: DatabaseDependency,
     file: UploadFile = File(...),
 ):
-    data = await parse_json_upload(file)
-
-    name = file.filename.split(".")[0] if file.filename else "imported"
-    voc_data = VocabularyCreate(name=name)
-
     repo = VocabularyRepository(session)
+    service = VocabularyService(repo)
     try:
-        return repo.load(voc_data, data)
+        return await service.load_vocabulary(file)
     except ValidationError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

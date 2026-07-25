@@ -1,4 +1,5 @@
 import pytest
+import os
 import re
 
 from playwright.sync_api import sync_playwright, expect
@@ -178,3 +179,10 @@ def vocabulary_with_entries_dictation_page(vocabulary_with_entries_and_dictation
     )
 
     yield vocabulary_with_entries_and_dictations_page
+
+
+def pytest_collection_modifyitems(config, items):
+    folder_path = os.path.dirname(__file__)
+    for item in items:
+        if str(item.fspath).startswith(folder_path):
+            item.add_marker(pytest.mark.ui)
