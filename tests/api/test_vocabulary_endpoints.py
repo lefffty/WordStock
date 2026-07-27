@@ -424,169 +424,140 @@ class TestVocabularyDelete:
 
 
 class TestVocabularyImport:
-    def test_vocabulary_import_is_successful(self, test_vocabulary_without_entries):
+    @pytest.mark.parametrize(
+        argnames=[
+            "vocabulary_id",
+            "data",
+            "mime_type",
+            "status_code",
+            "expected_json",
+        ],
+        argvalues=[
+            (
+                1,
+                [{"word": "blabla", "translation": "блабла"}],
+                "application/json",
+                status.HTTP_201_CREATED,
+                {
+                    "imported": 1,
+                    "skipped": 0,
+                    "errors": [],
+                },
+            ),
+            (
+                1,
+                [{"word": "blabla", "translation": "блабла"}],
+                "application/txt",
+                status.HTTP_400_BAD_REQUEST,
+                {"detail": "Файл должен быть формата JSON"},
+            ),
+            (
+                999,
+                [{"word": "blabla", "translation": "блабла"}],
+                "application/json",
+                status.HTTP_404_NOT_FOUND,
+                {
+                    "detail": "Словаря с id=999 не существует",
+                },
+            ),
+        ],
+    )
+    def test_vocabulary_import(
+        self,
+        vocabulary_id,
+        data,
+        mime_type,
+        status_code,
+        expected_json,
+        test_vocabulary_without_entries,
+    ):
         """
-        Тест успешного импорта валидного JSON-файла с парами слов.
+        Параметризованный тест проверяет эндпоинт POST /vocabulary/{vocabulary_id}/import
+        для импорта JSON-данных в словарь.
+
+        Сценарии:
+            1. Успешный импорт валидного JSON-массива пар в существующий словарь
+               (vocabulary_id=1) – ожидается HTTP 201 Created с отчётом об импорте.
+            2. Попытка импорта с неверным MIME-типом (application/txt вместо application/json) –
+               ожидается HTTP 400 Bad Request с сообщением о неверном формате.
+            3. Попытка импорта в несуществующий словарь (vocabulary_id=999) –
+               ожидается HTTP 404 Not Found с сообщением об отсутствии словаря.
 
         Предусловия:
-            - В базе данных создан словарь (фикстура test_vocabulary_without_entries).
+            - В базе данных существует словарь с id=1 (фикстура test_vocabulary_without_entries).
+            - Словаря с id=999 в базе нет.
 
         Действие:
-            - Выполняется POST-запрос к /vocabulary/{vocabulary_id}/import с файлом,
-              содержащим массив из одной пары {"word": "blabla", "translation": "блабла"}.
+            - Для каждого набора параметров создаётся JSON-файл (кроме случая с пустым файлом).
+            - Выполняется POST-запрос с файлом, указанным MIME-типом.
 
         Ожидаемый результат:
-            - HTTP-статус 201 Created.
-            - Тело ответа содержит поля imported = 1, skipped = 0, errors = [].
-            - Запись успешно добавлена в словарь.
+            - Для валидного импорта: статус 201, тело ответа содержит отчёт с imported=1, skipped=0, errors=[].
+            - Для неверного MIME: статус 400, тело содержит detail с сообщением.
+            - Для несуществующего словаря: статус 404, тело содержит detail с сообщением.
         """
-        vocabulary_id = test_vocabulary_without_entries.vocabulary_id
-        expected_json = {
-            "imported": 1,
-            "skipped": 0,
-            "errors": [],
-        }
-        data = [
-            {"word": "blabla", "translation": "блабла"},
-        ]
         file_content = json.dumps(data, ensure_ascii=False).encode()
         file = io.BytesIO(file_content)
 
         response = client.post(
             f"/vocabulary/{vocabulary_id}/import",
-            files={"file": ("data.json", file, "application/json")},
+            files={"file": ("data.json", file, mime_type)},
         )
         actual_json = response.json()
 
-        assert response.status_code == status.HTTP_201_CREATED
-        assert actual_json["imported"] == expected_json["imported"]
-        assert actual_json["skipped"] == expected_json["skipped"]
-        assert actual_json["errors"] == expected_json["errors"]
+        assert response.status_code == status_code
+        assert actual_json == expected_json
 
-    def test_vocabulary_import_returns_400_error_with_invalid_content_type(
+    @pytest.mark.parametrize(
+        argnames=["vocabulary_id", "data", "status_code", "expected_json"],
+        argvalues=[
+            (
+                1,
+                b"this is not json",
+                status.HTTP_400_BAD_REQUEST,
+                {"detail": "Некорректный JSON"},
+            ),
+            (1, b"", status.HTTP_400_BAD_REQUEST, {"detail": "Файл пуст"}),
+        ],
+    )
+    def test_vocabulary_import_with_incorrect_json_structure(
         self,
+        vocabulary_id,
+        data,
+        status_code,
+        expected_json,
         test_vocabulary_without_entries,
     ):
         """
-        Тест проверяет, что при загрузке файла с неправильным MIME-типом
-        возвращается ошибка 400 Bad Request.
+        Параметризованный тест проверяет обработку некорректного содержимого JSON-файла
+        при импорте в словарь.
+
+        Сценарии:
+            1. Файл содержит невалидный JSON (строка "this is not json") –
+               ожидается HTTP 400 Bad Request с сообщением о некорректном JSON.
+            2. Файл пустой (пустое содержимое) – ожидается HTTP 400 Bad Request
+               с сообщением "Файл пуст".
 
         Предусловия:
-            - В базе данных создан словарь.
+            - В базе данных существует словарь с id=1 (фикстура test_vocabulary_without_entries).
 
         Действие:
-            - Выполняется POST-запрос с файлом, у которого Content-Type = "application/txt"
-              (неправильный тип для JSON).
+            - Для каждого набора параметров создаётся файл с переданными байтами.
+            - Выполняется POST-запрос к /vocabulary/{vocabulary_id}/import
+              с указанным файлом и MIME-типом application/json.
 
         Ожидаемый результат:
-            - HTTP-статус 400 Bad Request.
-            - Тело ответа содержит сообщение о том, что файл должен быть формата JSON.
+            - В обоих случаях статус 400 Bad Request.
+            - Тело ответа содержит detail с соответствующим сообщением об ошибке.
         """
-        vocabulary_id = test_vocabulary_without_entries.vocabulary_id
-        data = [
-            {"word": "blabla", "translation": "блабла"},
-        ]
-        file_content = json.dumps(data, ensure_ascii=False).encode()
-        file = io.BytesIO(file_content)
-
-        response = client.post(
-            f"/vocabulary/{vocabulary_id}/import",
-            files={"file": ("data.json", file, "application/txt")},
-        )
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_vocabulary_import_returns_400_error_with_invalid_json_structure(
-        self,
-        test_vocabulary_without_entries,
-    ):
-        """
-        Тест проверяет, что при передаче невалидного JSON (не массив или синтаксическая ошибка)
-        возвращается ошибка 400 Bad Request.
-
-        Предусловия:
-            - В базе данных создан словарь.
-
-        Действие:
-            - Выполняется POST-запрос с файлом, содержащим текст "this is not json"
-              (некорректный JSON).
-
-        Ожидаемый результат:
-            - HTTP-статус 400 Bad Request.
-            - Тело ответа содержит сообщение об ошибке парсинга JSON.
-        """
-        vocabulary_id = test_vocabulary_without_entries.vocabulary_id
-        data = b"this is not json"
-
-        response = client.post(
-            f"/vocabulary/{vocabulary_id}/import",
-            files={"file": ("data.json", data, "application/json")},
-        )
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-
-    def test_vocabulary_import_returns_404_error_with_non_existent_vocabulary(
-        self,
-    ):
-        """
-        Тест проверяет, что при попытке импорта в несуществующий словарь
-        возвращается ошибка 404 Not Found.
-
-        Предусловия:
-            - В базе данных нет словаря с vocabulary_id = 999.
-
-        Действие:
-            - Выполняется POST-запрос с валидным JSON-файлом, но с несуществующим vocabulary_id.
-
-        Ожидаемый результат:
-            - HTTP-статус 404 Not Found.
-            - Тело ответа содержит detail с сообщением, что словарь не найден.
-        """
-        vocabulary_id = 999
-        expected_json = {
-            "detail": f"Словаря с id={vocabulary_id} не существует",
-        }
-        data = [
-            {"word": "blabla", "translation": "блабла"},
-        ]
-        file_content = json.dumps(data, ensure_ascii=False).encode()
-        file = io.BytesIO(file_content)
-
-        response = client.post(
-            f"/vocabulary/{vocabulary_id}/import",
-            files={"file": ("data.json", file, "application/json")},
-        )
-
-        assert response.status_code == status.HTTP_404_NOT_FOUND, response.json()
-        assert response.json() == expected_json
-
-    def test_vocabulary_import_with_empty_file_returns_400(
-        self, test_vocabulary_without_entries
-    ):
-        """
-        Тест проверяет, что при загрузке пустого файла возвращается ошибка 400 Bad Request.
-
-        Предусловия:
-            - В базе данных создан словарь.
-
-        Действие:
-            - Выполняется POST-запрос с пустым файлом.
-
-        Ожидаемый результат:
-            - HTTP-статус 400 Bad Request.
-            - Тело ответа содержит detail с сообщением "Файл пуст".
-        """
-        vocabulary_id = 1
-        data = b""
         file = io.BytesIO(data)
-        expected_json = {"detail": "Файл пуст"}
 
         response = client.post(
             f"/vocabulary/{vocabulary_id}/import",
             files={"file": ("data.json", file, "application/json")},
         )
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.json()
+        assert response.status_code == status_code
         assert response.json() == expected_json
 
 
