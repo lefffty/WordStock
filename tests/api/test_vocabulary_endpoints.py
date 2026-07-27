@@ -343,49 +343,55 @@ class TestVocabularyRename:
 
 
 class TestVocabularyDelete:
-    def test_vocabulary_delete_returns_not_found_response(self):
+    @pytest.mark.parametrize(
+        argnames=["vocabulary_id", "status_code", "returns_data", "expected_response"],
+        argvalues=[
+            (1, status.HTTP_204_NO_CONTENT, False, None),
+            (
+                999,
+                status.HTTP_404_NOT_FOUND,
+                True,
+                {"detail": "Словаря с id=999 не существует"},
+            ),
+        ],
+    )
+    def test_vocabulary_delete_returns_not_found_response(
+        self,
+        vocabulary_id,
+        status_code,
+        returns_data,
+        expected_response,
+        test_vocabulary_with_entries,
+    ):
         """
-        Тест проверяет, что при попытке удалить несуществующий словарь
-        эндпоинт DELETE /vocabulary/{vocabulary_id} возвращает ошибку 404.
+        Параметризованный тест проверяет эндпоинт DELETE /vocabulary/{vocabulary_id}
+        для удаления словаря в двух сценариях: успешное удаление и попытка удаления несуществующего словаря.
+
+        Сценарии:
+            1. Успешное удаление существующего словаря (vocabulary_id=1) –
+               ожидается HTTP 204 No Content (тело ответа пустое).
+            2. Попытка удалить несуществующий словарь (vocabulary_id=999) –
+               ожидается HTTP 404 Not Found с сообщением об отсутствии словаря.
 
         Предусловия:
-            - В базе данных нет словаря с vocabulary_id = 1.
+            - В базе данных существует словарь с id=1 (фикстура test_vocabulary_with_entries).
+            - Словаря с id=999 в базе нет.
 
         Действие:
-            - Выполняется DELETE-запрос к /vocabulary/1.
+            - Выполняется DELETE-запрос к /vocabulary/{vocabulary_id}
+              для каждого переданного идентификатора.
 
         Ожидаемый результат:
-            - HTTP-статус 404 Not Found.
-            - Тело ответа содержит detail с сообщением об отсутствии словаря.
+            - Для существующего словаря: статус 204, тело ответа отсутствует.
+            - Для несуществующего словаря: статус 404, тело ответа содержит detail
+              с сообщением о том, что словарь не найден.
+            - Во всех случаях статус и тело ответа соответствуют ожидаемым.
         """
-        vocabulary_id = 1
-
         response = client.delete(f"/vocabulary/{vocabulary_id}")
 
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-        assert response.json() == {
-            "detail": f"Словаря с id={vocabulary_id} не существует"
-        }
-
-    def test_vocabulary_delete_is_successful(self, test_vocabulary_with_entries):
-        """
-        Тест проверяет успешное удаление существующего словаря через эндпоинт DELETE /vocabulary/{vocabulary_id}.
-
-        Предусловия:
-            - В базе данных создан словарь с vocabulary_id = 1 и записями (фикстура test_vocabulary_with_entries).
-
-        Действие:
-            - Выполняется DELETE-запрос к /vocabulary/1.
-
-        Ожидаемый результат:
-            - HTTP-статус 204 No Content.
-            - Словарь удалён из базы данных.
-        """
-        vocabulary_id = 1
-
-        response = client.delete(f"/vocabulary/{vocabulary_id}")
-
-        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.status_code == status_code
+        if returns_data:
+            assert response.json() == expected_response
 
     def test_vocabulary_delete_cascades_entries(
         self, session, test_vocabulary_with_entries
