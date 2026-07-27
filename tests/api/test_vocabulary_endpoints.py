@@ -265,102 +265,81 @@ class TestVocabularyCreate:
 
 
 class TestVocabularyRename:
-    def test_vocabulary_rename_is_successful(self, test_vocabulary_without_entries):
-        """
-        Тест проверяет успешное переименование существующего словаря через эндпоинт PUT /vocabulary/{vocabulary_id}.
-
-        Предусловия:
-            - В базе данных создан словарь с vocabulary_id = 1 и именем "vocabulary"
-              (фикстура test_vocabulary_without_entries).
-
-        Действие:
-            - Выполняется PUT-запрос с JSON-данными {"name": "vocabbbb"} к /vocabulary/1.
-
-        Ожидаемый результат:
-            - HTTP-статус 204 No Content.
-        """
-        vocabulary_id = 1
-        name = "vocabbbb"
-
-        response = client.put(f"/vocabulary/{vocabulary_id}", json={"name": name})
-
-        assert response.status_code == status.HTTP_204_NO_CONTENT
-
-    def test_vocabulary_rename_returns_bad_request_error_if_there_is_no_such_vocabulary(
+    @pytest.mark.parametrize(
+        argnames=[
+            "vocabulary_id",
+            "name",
+            "status_code",
+            "returns_data",
+            "expected_response",
+        ],
+        argvalues=[
+            (1, "vocabbbb", status.HTTP_204_NO_CONTENT, False, None),
+            (
+                3,
+                "vocab",
+                status.HTTP_404_NOT_FOUND,
+                True,
+                {"detail": "Словаря с id=3 не существует"},
+            ),
+            (
+                1,
+                "vocabulary",
+                status.HTTP_400_BAD_REQUEST,
+                True,
+                {"detail": "Словарь с таким названием(<vocabulary>) уже существует"},
+            ),
+            (1, "vocab", status.HTTP_204_NO_CONTENT, False, None),
+        ],
+    )
+    def test_vocabulary_rename_is_successful(
         self,
+        vocabulary_id,
+        name,
+        status_code,
+        returns_data,
+        expected_response,
+        test_vocabulary_with_entries,
+        test_vocabulary_without_entries,
     ):
         """
-        Тест проверяет, что при попытке переименовать несуществующий словарь
-        эндпоинт PUT /vocabulary/{vocabulary_id} возвращает ошибку 400.
+        Параметризованный тест проверяет эндпоинт PUT /vocabulary/{vocabulary_id}
+        для переименования словаря в различных сценариях.
+
+        Сценарии:
+            1. Успешное переименование существующего словаря на новое уникальное имя
+               (vocabulary_id=1, name="vocabbbb") – ожидается HTTP 204 No Content.
+            2. Попытка переименовать несуществующий словарь (vocabulary_id=3) –
+               ожидается HTTP 404 Not Found с сообщением об отсутствии словаря.
+            3. Попытка переименовать словарь на имя, которое уже занято другим словарём
+               (vocabulary_id=1, name="vocabulary") – ожидается HTTP 400 Bad Request
+               с сообщением о дублировании имени.
+            4. Попытка переименовать словарь на то же самое имя
+               (vocabulary_id=1, name="vocab") – ожидается HTTP 204 No Content
+               (переименование в то же имя считается успешным).
 
         Предусловия:
-            - В базе данных нет словаря с vocabulary_id = 1.
+            - В базе данных уже есть два словаря:
+                - test_vocabulary_with_entries (vocabulary_id=1, name="vocab")
+                - test_vocabulary_without_entries (vocabulary_id=2, name="vocabulary")
+            - В тесте используется vocabulary_id=1 и vocabulary_id=3 (несуществующий).
 
         Действие:
-            - Выполняется PUT-запрос с JSON-данными {"name": "vocab"} к /vocabulary/1.
+            - Выполняется PUT-запрос к /vocabulary/{vocabulary_id}
+              с JSON-телом {"name": name}.
 
         Ожидаемый результат:
-            - HTTP-статус 400 Bad Request.
-            - Тело ответа содержит detail с сообщением об отсутствии словаря.
+            - Для успешного переименования: статус 204, тело ответа пустое.
+            - Для несуществующего словаря: статус 404, тело содержит detail с сообщением.
+            - Для дублирования имени: статус 400, тело содержит detail с сообщением.
+            - Для переименования в то же имя: статус 204 (успех, без изменений).
+            - Во всех случаях статус и тело ответа соответствуют ожидаемым.
         """
-        vocabulary_id = 1
-        name = "vocab"
-
         response = client.put(f"/vocabulary/{vocabulary_id}", json={"name": name})
 
-        assert response.status_code == status.HTTP_404_NOT_FOUND
-        assert response.json() == {
-            "detail": f"Словаря с id={vocabulary_id} не существует"
-        }
-
-    def test_vocabulary_rename_returns_bad_request_error_if_vocabulary_with_that_name_already_exists(
-        self, test_vocabulary_with_entries, test_vocabulary_without_entries
-    ):
-        """
-        Тест проверяет, что при попытке переименовать словарь на имя, которое уже занято,
-        эндпоинт PUT /vocabulary/{vocabulary_id} возвращает ошибку 400.
-
-        Предусловия:
-            - В базе данных уже существует словарь с именем "vocab" (фикстура test_vocabulary_with_entries).
-
-        Действие:
-            - Выполняется PUT-запрос с JSON-данными {"name": "vocab"} к /vocabulary/1
-              (где vocabulary_id=1 — это тот же словарь, который и так имеет имя "vocab", но в данном тесте это несущественно).
-
-        Ожидаемый результат:
-            - HTTP-статус 400 Bad Request.
-            - Тело ответа содержит detail с сообщением о дублировании имени.
-        """
-        vocabulary_id = 1
-        name = "vocabulary"
-
-        response = client.put(f"/vocabulary/{vocabulary_id}", json={"name": name})
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert response.json() == {
-            "detail": f"Словарь с таким названием(<{name}>) уже существует"
-        }
-
-    def test_vocabulary_rename_to_same_name_is_successful(
-        self, test_vocabulary_with_entries
-    ):
-        """
-        Тест проверяет, что переименование словаря в то же самое имя
-        не вызывает ошибки (это допустимо).
-
-        Предусловия:
-            - В базе данных создан словарь с именем "vocab" (фикстура test_vocabulary_with_entries).
-
-        Действие:
-            - Выполняется PUT-запрос с JSON-данными {"name": "vocab"} к /vocabulary/1.
-
-        Ожидаемый результат:
-            - HTTP-статус 204 No Content (переименование успешно).
-        """
-        vocabulary_id = 1
-        name = "vocab"
-        response = client.put(f"/vocabulary/{vocabulary_id}", json={"name": name})
-        assert response.status_code == status.HTTP_204_NO_CONTENT
+        assert response.status_code == status_code
+        if returns_data:
+            assert response.json() == expected_response
 
 
 class TestVocabularyDelete:
