@@ -675,3 +675,40 @@ def test_load(
         assert report["imported"] == imported
         assert report["skipped"] == skipped
         assert len(report["errors"]) == len(errors)
+
+
+@pytest.mark.parametrize(
+    argnames=["vocabulary_id", "expectation", "expected_name", "expected_entries"],
+    argvalues=[
+        (
+            999,
+            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+            None,
+            None,
+        ),
+        (
+            1,
+            does_not_raise(),
+            "vocab",
+            [
+                {"word": "blabla", "translation": "блабла"},
+                {"word": "bla", "translation": "бла"},
+            ],
+        ),
+        (2, does_not_raise(), "vocabulary", []),
+    ],
+)
+def test_get_export_version(
+    vocabulary_id,
+    expectation,
+    expected_name,
+    expected_entries,
+    vocabulary_repo,
+    test_vocabulary_with_entries,
+    test_vocabulary_without_entries,
+):
+    with expectation:
+        name, entries = vocabulary_repo.get_export_version(vocabulary_id)
+
+        assert name == expected_name
+        assert entries == expected_entries

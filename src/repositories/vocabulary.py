@@ -104,6 +104,36 @@ class VocabularyRepository:
         )
         return vocabulary.scalar()
 
+    def get_export_version(self, vocabulary_id: int) -> tuple[str, list[dict]]:
+        stmt = (
+            select(VocabularyModel)
+            .options(
+                selectinload(VocabularyModel.entries).selectinload(
+                    VocabularyEntryModel.word
+                ),
+                selectinload(VocabularyModel.entries).selectinload(
+                    VocabularyEntryModel.translation
+                ),
+            )
+            .where(VocabularyModel.vocabulary_id == vocabulary_id)
+        )
+
+        vocabulary = self._session.execute(stmt).scalar_one_or_none()
+
+        if not vocabulary:
+            raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
+
+        return (
+            vocabulary.name,
+            [
+                {
+                    "word": e.word.text,
+                    "translation": e.translation.text,
+                }
+                for e in vocabulary.entries
+            ],
+        )
+
     def get(self, vocabulary_id: int) -> dict | None:
         """
         Возвращает полную информацию о словаре, включая его записи (слова и переводы)
