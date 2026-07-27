@@ -81,10 +81,9 @@ class TestEntryCreate:
         }
 
         response = client.post("/entries", json=data)
-        error_msg = response.json()["detail"][0]["msg"].split(",")[1].lstrip()
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert error_msg == f"Идентификатор {entity} должен быть больше или равен 1"
+        assert response.json()[0]["detail"] == f"Идентификатор {entity} должен быть больше или равен 1"
 
     @pytest.mark.parametrize(
         argnames=["word_id", "translation_id", "vocabulary_id", "entity"],
@@ -216,10 +215,9 @@ class TestEntryUpdate:
         }
 
         response = client.put(f"/entries/{entry_id}", json=data)
-        error_msg = response.json()["detail"][0]["msg"].split(",")[1].lstrip()
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert error_msg == f"Идентификатор {entity} должен быть больше или равен 1"
+        assert response.json()[0]["detail"] == f"Идентификатор {entity} должен быть больше или равен 1"
 
     @pytest.mark.parametrize(
         argnames=["word_id", "translation_id", "vocabulary_id", "entry_id", "entity"],
