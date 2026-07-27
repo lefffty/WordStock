@@ -1,21 +1,32 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List
 from datetime import datetime
 
-from src.core.constants import VOCABULARY_NAME_MAX_LENGTH, VOCABULARY_NAME_MIN_LENGTH
+from src.core.constants import (
+    VOCAB_NAME_MAX_LENGTH,
+    VOCAB_NAME_MIN_LENGTH,
+    VOCAB_MAX_LENGTH_ERROR_MSG,
+    VOCAB_MIN_LENGTH_ERROR_MSG,
+)
 
 
 class VocabularyCreate(BaseModel):
-    name: str = Field(
-        min_length=VOCABULARY_NAME_MIN_LENGTH,
-        max_length=VOCABULARY_NAME_MAX_LENGTH,
-    )
+    name: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str):
+        if len(v) < VOCAB_NAME_MIN_LENGTH:
+            raise ValueError(VOCAB_MIN_LENGTH_ERROR_MSG)
+        if len(v) > VOCAB_NAME_MAX_LENGTH:
+            raise ValueError(VOCAB_MAX_LENGTH_ERROR_MSG)
+        return v
 
 
 class VocabularyRename(BaseModel):
     name: str = Field(
-        min_length=VOCABULARY_NAME_MIN_LENGTH,
-        max_length=VOCABULARY_NAME_MAX_LENGTH,
+        min_length=VOCAB_NAME_MIN_LENGTH,
+        max_length=VOCAB_NAME_MAX_LENGTH,
     )
 
 
@@ -62,3 +73,8 @@ class VocabularyImportReport(BaseModel):
 class VocabularyLoadReport(BaseModel):
     vocabulary: VocabularyInitial
     report: VocabularyImportReport
+
+
+class VocabularyExport(BaseModel):
+    folder: str
+    file_format: str

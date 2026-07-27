@@ -5,6 +5,11 @@ import io
 from fastapi import status
 
 from src.models import VocabularyEntry
+from src.core.constants import (
+    VOCAB_MIN_LENGTH_ERROR_MSG,
+    VOCAB_MAX_LENGTH_ERROR_MSG,
+    VOCAB_NAME_MAX_LENGTH,
+)
 from .conftest import client
 
 
@@ -98,9 +103,12 @@ class TestVocabularyDetail:
     @pytest.mark.parametrize(
         argnames=["vocabulary_id", "status_code", "returns_data", "expected_response"],
         argvalues=[
-            (999, status.HTTP_404_NOT_FOUND, False, {
-                "detail": "Словаря с id=999 не существует"
-            }),
+            (
+                999,
+                status.HTTP_404_NOT_FOUND,
+                False,
+                {"detail": "Словаря с id=999 не существует"},
+            ),
             (
                 1,
                 status.HTTP_200_OK,
@@ -126,7 +134,13 @@ class TestVocabularyDetail:
         ],
     )
     def test_vocabulary_detail_returns_instance_with_entries(
-        self, vocabulary_id, status_code, returns_data, expected_response, test_vocabulary_with_entries, test_vocabulary_without_entries
+        self,
+        vocabulary_id,
+        status_code,
+        returns_data,
+        expected_response,
+        test_vocabulary_with_entries,
+        test_vocabulary_without_entries,
     ):
         """
         Проверяет получение детальной информации о словаре через эндпоинт GET /vocabulary/{vocabulary_id}
@@ -170,105 +184,84 @@ class TestVocabularyDetail:
 
 
 class TestVocabularyCreate:
-    def test_vocabulary_create_successfully(self):
+    @pytest.mark.parametrize(
+        argnames=["data", "status_code", "returns_data", "expected_response"],
+        argvalues=[
+            (
+                {"name": "vocabulary"},
+                status.HTTP_201_CREATED,
+                True,
+                {"vocabulary_id": 2, "name": "vocabulary"},
+            ),
+            (
+                {"name": ""},
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                False,
+                [{"detail": VOCAB_MIN_LENGTH_ERROR_MSG}],
+            ),
+            (
+                {"name": "a" * (VOCAB_NAME_MAX_LENGTH + 1)},
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                False,
+                [{"detail": VOCAB_MAX_LENGTH_ERROR_MSG}],
+            ),
+            (
+                {"name": "vocab"},
+                status.HTTP_400_BAD_REQUEST,
+                False,
+                {"detail": "Словарь с таким названием(<vocab>) уже существует"},
+            ),
+        ],
+    )
+    def test_vocabulary_(
+        self,
+        data,
+        status_code,
+        returns_data,
+        expected_response,
+        test_vocabulary_with_entries,
+    ):
         """
-        Тест проверяет успешное создание нового словаря через эндпоинт POST /vocabulary.
+        Параметризованный тест создания словаря.
+
+        Сценарии:
+            1. Валидное имя (не занятое) – ожидается HTTP 201 Created.
+            2. Пустое имя – ожидается HTTP 422 Unprocessable Content с сообщением
+               о минимальной допустимой длине.
+            3. Имя длиннее максимальной длины – ожидается HTTP 422 Unprocessable Content
+               с сообщением о превышении максимальной длины.
+            4. Имя уже существует (дубликат) – ожидается HTTP 400 Bad Request
+               с сообщением о том, что словарь с таким названием уже существует.
 
         Предусловия:
-            - В базе данных нет словаря с именем "Test vocab".
+            - В базе данных уже есть словарь с именем "vocab" (фикстура test_vocabulary_with_entries).
+            - Константы VOCAB_MIN_LENGTH_ERROR_MSG и VOCAB_MAX_LENGTH_ERROR_MSG
+              определены в файле с настройками ошибок.
 
         Действие:
-            - Выполняется POST-запрос с JSON-данными {"name": "Test vocab"}.
+            - Выполняется POST-запрос к /vocabulary с переданными данными (data).
 
         Ожидаемый результат:
-            - HTTP-статус 201 Created.
-            - Тело ответа содержит созданный словарь с полями:
-                - vocabulary_id (не None),
-                - name = "Test vocab",
-                - created_at (не None).
+            - Для успешного создания: статус 201, тело ответа содержит vocabulary_id и name,
+              причём vocabulary_id равен 2 (так как уже есть один словарь из фикстуры).
+            - Для ошибок: статус соответствует ожидаемому, тело ответа содержит
+              detail (или массив деталей) с указанным сообщением.
+            - Для ошибок валидации длины возвращается массив с одним объектом,
+              содержащим ключ "detail".
+            - Для ошибки дублирования возвращается объект с ключом "detail".
         """
-        data = {"name": "Test vocab"}
-
         response = client.post(
             "/vocabulary",
             json=data,
         )
         actual_json = response.json()
 
-        assert response.status_code == status.HTTP_201_CREATED
-        assert actual_json["vocabulary_id"] is not None
-        assert actual_json["created_at"] is not None
-        assert actual_json["name"] == data["name"]
-
-    def test_vocabulary_create_returns_bad_request_error_if_vocabulary_with_that_name_already_exists(
-        self,
-        test_vocabulary_with_entries,
-    ):
-        """
-        Тест проверяет, что при попытке создать словарь с уже существующим именем
-        эндпоинт POST /vocabulary возвращает ошибку 400.
-
-        Предусловия:
-            - В базе данных уже существует словарь с именем "vocab" (фикстура test_vocabulary_with_entries).
-
-        Действие:
-            - Выполняется POST-запрос с JSON-данными {"name": "vocab"}.
-
-        Ожидаемый результат:
-            - HTTP-статус 400 Bad Request.
-            - Тело ответа содержит detail с сообщением о дублировании имени.
-        """
-        data = {
-            "name": "vocab",
-        }
-
-        response = client.post("/vocabulary", json=data)
-        actual_json = response.json()
-
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert actual_json == {
-            "detail": f"Словарь с таким названием(<{data["name"]}>) уже существует"
-        }
-
-    def test_vocabulary_create_with_empty_name_returns_bad_request(self):
-        """
-        Тест проверяет, что при попытке создать словарь с пустым именем
-        эндпоинт POST /vocabulary возвращает ошибку 400.
-
-        Предусловия:
-            - Схема VocabularyCreate требует непустое имя (min_length=1).
-
-        Действие:
-            - Выполняется POST-запрос с JSON-данными {"name": ""}.
-
-        Ожидаемый результат:
-            - HTTP-статус 400 Bad Request.
-            - Тело ответа содержит detail с сообщением об ошибке валидации.
-        """
-        data = {"name": ""}
-        response = client.post("/vocabulary", json=data)
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert "detail" in response.json()
-
-    def test_vocabulary_create_with_loo_long_name_returns_bad_request(self):
-        """
-        Тест проверяет, что при попытке создать словарь с именем, превышающим
-        максимальную длину, эндпоинт POST /vocabulary возвращает ошибку валидации 422.
-
-        Предусловия:
-            - Схема VocabularyCreate ограничивает максимальную длину имени (max_length).
-
-        Действие:
-            - Выполняется POST-запрос с именем из 101 символа (при max_length=100).
-
-        Ожидаемый результат:
-            - HTTP-статус 422 Unprocessable Entity.
-            - Тело ответа содержит детали ошибки валидации Pydantic.
-        """
-        data = {"name": "a" * 101}
-        response = client.post("/vocabulary", json=data)
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert "detail" in response.json()
+        assert response.status_code == status_code
+        if returns_data:
+            for key, value in expected_response.items():
+                assert actual_json[key] == value
+        else:
+            assert actual_json == expected_response
 
 
 class TestVocabularyRename:
