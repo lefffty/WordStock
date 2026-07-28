@@ -110,6 +110,13 @@ def test_get_entry_by_id(
     argvalues=[
         (1, 1, 1, 2, does_not_raise()),
         (
+            999,
+            1,
+            1,
+            2,
+            pytest.raises(NotFoundError, match="Записи с id=999 не существует"),
+        ),
+        (
             1,
             1,
             999,
@@ -146,6 +153,7 @@ def test_update_entry(
 
     Параметризованный тест:
         - Успешное обновление: entry_id=1, vocabulary_id=1, word_id=1, translation_id=2 (все ID валидны).
+        - Ошибок NotFoundError при несуществующей записи (entry_id=999).
         - Ошибка NotFoundError при несуществующем слове (word_id=999).
         - Ошибка NotFoundError при несуществующем переводе (translation_id=999).
         - Ошибка NotFoundError при несуществующем словаре (vocabulary_id=999).
@@ -206,52 +214,31 @@ def test_delete_entry(
         entries_repo.delete(entry_id)
 
 
-def test_get_entries_count_returns_positive_for_vocabulary_with_entries(
-    entries_repo, test_vocabulary_with_entries
-):
+@pytest.mark.parametrize(
+    argnames=["vocabulary_id", "expected_count"],
+    argvalues=[
+        (1, 2),
+        (2, 0),
+        (3, 0),
+    ]
+)
+def test_get_entries_count(vocabulary_id, expected_count, test_vocabulary_with_entries, test_vocabulary_without_entries, entries_repo):
     """
     Тест проверяет, что метод get_entries_count() возвращает корректное
     количество записей для словаря, содержащего записи.
 
     Предусловия:
-        - В базе данных создан словарь с двумя записями (фикстура test_vocabulary_with_entries).
+        - В базе данных созданы два словаря: в одном с id=1 две записи, в другом с id=2 - ноль
 
     Действие:
-        - Вызывается метод get_entries_count() с vocabulary_id этого словаря.
+        - Вызывается метод get_entries() с id созданных словарей и с id несуществующего словаря
 
     Ожидаемый результат:
-        - Метод возвращает число 2, соответствующее количеству записей в словаре.
+        - Для vocabulary_id = 1 метод возвращает число 2, так как в словаре с id=1 две записи
+        - Для vocabulary_id = 2 метод возвращает число 0
+        - Для vocabulary_id = 3 метод также возвращает число 0
     """
-    expected_count = 2
-
-    actual_count = entries_repo.get_entries_count(
-        test_vocabulary_with_entries.vocabulary_id
-    )
-
-    assert actual_count == expected_count
-
-
-def test_get_entries_count_returns_zero_for_vocabulary_without_entries(
-    entries_repo, test_vocabulary_without_entries
-):
-    """
-    Тест проверяет, что метод get_entries_count() возвращает 0
-    для словаря, не содержащего записей.
-
-    Предусловия:
-        - В базе данных создан словарь без записей (фикстура test_vocabulary_without_entries).
-
-    Действие:
-        - Вызывается метод get_entries_count() с vocabulary_id этого словаря.
-
-    Ожидаемый результат:
-        - Метод возвращает число 0.
-    """
-    expected_count = 0
-
-    actual_count = entries_repo.get_entries_count(
-        test_vocabulary_without_entries.vocabulary_id
-    )
+    actual_count = entries_repo.get_entries_count(vocabulary_id)
 
     assert actual_count == expected_count
 
