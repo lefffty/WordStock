@@ -83,7 +83,10 @@ class TestEntryCreate:
         response = client.post("/entries", json=data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert response.json()[0]["detail"] == f"Идентификатор {entity} должен быть больше или равен 1"
+        assert (
+            response.json()[0]["detail"]
+            == f"Идентификатор {entity} должен быть больше или равен 1"
+        )
 
     @pytest.mark.parametrize(
         argnames=["word_id", "translation_id", "vocabulary_id", "entity"],
@@ -217,7 +220,10 @@ class TestEntryUpdate:
         response = client.put(f"/entries/{entry_id}", json=data)
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert response.json()[0]["detail"] == f"Идентификатор {entity} должен быть больше или равен 1"
+        assert (
+            response.json()[0]["detail"]
+            == f"Идентификатор {entity} должен быть больше или равен 1"
+        )
 
     @pytest.mark.parametrize(
         argnames=["word_id", "translation_id", "vocabulary_id", "entry_id", "entity"],
@@ -264,3 +270,17 @@ class TestEntryUpdate:
         response = client.put(f"/entries/{entry_id}", json=data)
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert response.json() == {"detail": f"{entity} с id=9999 не существует"}
+
+
+class TestEntryDelete:
+    @pytest.mark.parametrize(
+        argnames=["entry_id", "status_code"],
+        argvalues=[
+            (1, status.HTTP_204_NO_CONTENT),
+            (999, status.HTTP_404_NOT_FOUND),
+        ],
+    )
+    def test_entry_delete(self, entry_id, status_code, test_vocabulary_with_entries):
+        response = client.delete(f"/entries/{entry_id}")
+
+        assert response.status_code == status_code
