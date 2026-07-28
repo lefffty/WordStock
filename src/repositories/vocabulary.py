@@ -294,7 +294,6 @@ class VocabularyRepository:
                 try:
                     word = word_repo.create(WordCreate(text=word_text))
                 except Exception as e:
-                    print(e.args)
                     errors.append(
                         f"Строка {idx + 1}: ошибка создания слова '{word_text}': {str(e)}"
                     )

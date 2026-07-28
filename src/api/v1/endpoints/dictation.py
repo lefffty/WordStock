@@ -12,7 +12,9 @@ router = APIRouter(
 )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", status_code=status.HTTP_201_CREATED, summary="Submits results of dictation"
+)
 async def dictation_submit(data: DictationCreate, session: DatabaseDependency):
     repo = DictationRepository(session)
     try:
@@ -24,7 +26,11 @@ async def dictation_submit(data: DictationCreate, session: DatabaseDependency):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.delete("/{dictation_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{dictation_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Deletes dictation entry",
+)
 async def dictation_delete(session: DatabaseDependency, dictation_id: int = Path(ge=1)):
     repo = DictationRepository(session)
     try:

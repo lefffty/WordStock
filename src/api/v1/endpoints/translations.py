@@ -12,7 +12,10 @@ router = APIRouter(prefix="/translations", tags=["translations"])
 
 
 @router.post(
-    "", status_code=status.HTTP_201_CREATED, response_model=TranslationListItem
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=TranslationListItem,
+    summary="Creates new translation record",
 )
 async def translation_create(data: TranslationCreate, session: DatabaseDependency):
     repo = TranslationRepository(session)
@@ -27,7 +30,10 @@ async def translation_create(data: TranslationCreate, session: DatabaseDependenc
 
 
 @router.get(
-    "/list", status_code=status.HTTP_200_OK, response_model=List[TranslationListItem]
+    "/list",
+    status_code=status.HTTP_200_OK,
+    response_model=List[TranslationListItem],
+    summary="Returns list of translations",
 )
 async def translation_list(session: DatabaseDependency):
     repo = TranslationRepository(session)

@@ -11,7 +11,9 @@ router = APIRouter(
 )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", status_code=status.HTTP_201_CREATED, summary="Creates new vocabulary entry"
+)
 async def entry_create(data: VocabularyEntryCreate, session: DatabaseDependency):
     repo = VocabularyEntriesRepository(session)
     try:
@@ -24,7 +26,11 @@ async def entry_create(data: VocabularyEntryCreate, session: DatabaseDependency)
     return entry
 
 
-@router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{entry_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Deletes vocabulary entry",
+)
 async def entry_delete(session: DatabaseDependency, entry_id: int = Path(ge=1)):
     repo = VocabularyEntriesRepository(session)
     try:
@@ -36,7 +42,11 @@ async def entry_delete(session: DatabaseDependency, entry_id: int = Path(ge=1)):
         )
 
 
-@router.put("/{entry_id}", status_code=status.HTTP_202_ACCEPTED)
+@router.put(
+    "/{entry_id}",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Updates vocabulary entry",
+)
 async def entry_update(
     data: VocabularyEntryUpdate, session: DatabaseDependency, entry_id: int = Path(ge=1)
 ):
