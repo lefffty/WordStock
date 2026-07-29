@@ -671,7 +671,7 @@ def test_load(
         vocabulary = result["vocabulary"]
         report = result["report"]
 
-        assert vocabulary.name == name
+        assert vocabulary["name"] == name
         assert report["imported"] == imported
         assert report["skipped"] == skipped
         assert len(report["errors"]) == len(errors)

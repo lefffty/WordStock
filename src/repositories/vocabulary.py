@@ -357,6 +357,9 @@ class VocabularyRepository:
         vocabulary = self.create(voc_data)
         report = self.import_data(vocabulary_id=vocabulary.vocabulary_id, data=data)
         return {
-            "vocabulary": vocabulary,
+            "vocabulary": {
+                "vocabulary_id": vocabulary.vocabulary_id,
+                "name": vocabulary.name,
+            },
             "report": report,
         }

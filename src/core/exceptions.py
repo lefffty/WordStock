@@ -48,3 +48,7 @@ class WordTextUniqueConstraintError(UniqueConstraintError):
 
 class TranslationTextUniqueConstraintError(UniqueConstraintError):
     """Выбрасывается при нарушении уникальности поля "text" в таблице "Translation"."""
+
+
+class InvalidFileFormat(ValidationError):
+    """Выбрасывается, когда указан неправильный формат файла"""

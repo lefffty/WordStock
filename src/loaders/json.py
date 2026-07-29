@@ -19,6 +19,7 @@ class JSONLoader(BaseLoader):
         for item in data:
             if not isinstance(item, dict):
                 raise ValueError("Каждый элемент должен быть словарём")
+
             if "word" not in item or "translation" not in item:
                 raise ValueError(
                     "Каждый объект должен содержать поля 'word' и 'translation'"

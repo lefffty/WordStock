@@ -220,9 +220,15 @@ def test_delete_entry(
         (1, 2),
         (2, 0),
         (3, 0),
-    ]
+    ],
 )
-def test_get_entries_count(vocabulary_id, expected_count, test_vocabulary_with_entries, test_vocabulary_without_entries, entries_repo):
+def test_get_entries_count(
+    vocabulary_id,
+    expected_count,
+    test_vocabulary_with_entries,
+    test_vocabulary_without_entries,
+    entries_repo,
+):
     """
     Тест проверяет, что метод get_entries_count() возвращает корректное
     количество записей для словаря, содержащего записи.
