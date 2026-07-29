@@ -9,6 +9,8 @@ from src.schemas.vocabulary import VocabularyCreate
 from src.repositories.vocabulary import VocabularyRepository
 from src.loaders.factory import create_loader
 
+from src.core.settings import settings
+
 
 class VocabularyService:
     def __init__(self, vocabulary_repository: VocabularyRepository):
@@ -27,24 +29,28 @@ class VocabularyService:
 
     async def load_vocabulary(self, file: UploadFile):
         format = file.filename.split(".")[1]
+
         loader = create_loader(format)
+
         if not loader:
             raise InvalidFileFormat("Неподдерживаемый формат файла")
+
         content = await file.read()
+
         data = loader.import_from(content)
+
         name = self.get_vocabulary_name(file.filename)
+
         voc_data = VocabularyCreate(name=name)
+
         return self._repo.load(voc_data, data)
 
-    def export_vocabulary(self, vocabulary_id: int, folder: str, file_format: str):
-        curr_path = Path(folder)
-
-        if curr_path.is_file():
-            raise ValueError("Путь должен вести к директории")
+    def export_vocabulary(self, vocabulary_id: int, file_format: str) -> dict:
+        curr_path = Path(settings.EXPORT_DIR)
 
         name, entries = self._repo.get_export_version(vocabulary_id)
 
-        path = self.get_path(folder, name, file_format)
+        path = self.get_path(curr_path, name, file_format)
 
         loader = create_loader(file_format)
 
@@ -55,7 +61,10 @@ class VocabularyService:
 
         loader.export_to(entries, path)
 
-        return path.read_bytes() is not None
+        return {
+            "message": "Экспорт успешно выполнен",
+            "file_path": str(path.relative_to(settings.EXPORT_DIR)),
+        }
 
     @staticmethod
     def get_path(curr_path: Path, name: str, file_format: str):

@@ -1,5 +1,7 @@
 import pytest
 import re
+import os
+import shutil
 import uuid
 import io
 
@@ -8,6 +10,7 @@ from contextlib import nullcontext as does_not_raise
 
 from fastapi import UploadFile
 
+from src.core.settings import settings
 from src.core.exceptions import NotFoundError, InvalidFileFormat
 
 
@@ -89,34 +92,20 @@ class TestVocabularyService:
     @pytest.mark.parametrize(
         argnames=[
             "vocabulary_id",
-            "folder",
             "file_format",
-            "should_be_file",
             "expectation",
             "expected_result",
         ],
         argvalues=[
             (
-                1,
-                "vocabs.json",
-                "json",
-                True,
-                pytest.raises(ValueError, match="Путь должен вести к директории"),
-                None,
-            ),
-            (
                 999,
-                "vocabs",
                 "json",
-                False,
                 pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
                 None,
             ),
             (
                 1,
-                "vocabs",
                 "md",
-                False,
                 pytest.raises(
                     InvalidFileFormat,
                     match=re.escape(
@@ -125,16 +114,30 @@ class TestVocabularyService:
                 ),
                 None,
             ),
-            (1, "vocabs", "json", False, does_not_raise(), True),
-            (1, "vocabs", "csv", False, does_not_raise(), True),
+            (
+                1,
+                "json",
+                does_not_raise(),
+                {
+                    "message": "Экспорт успешно выполнен",
+                    "file_path": "vocab.json",
+                },
+            ),
+            (
+                1,
+                "csv",
+                does_not_raise(),
+                {
+                    "message": "Экспорт успешно выполнен",
+                    "file_path": "vocab.csv",
+                },
+            ),
         ],
     )
     def test_export_vocabulary(
         self,
         vocabulary_id,
-        folder,
         file_format,
-        should_be_file,
         expectation,
         expected_result,
         vocabulary_service,
@@ -146,9 +149,7 @@ class TestVocabularyService:
         обрабатывает различные сценарии экспорта словаря в файл.
 
         Параметризованный тест охватывает:
-            1. Попытка экспорта по пути, указывающему на файл (а не директорию) –
-               ожидается ValueError с сообщением о том, что путь должен вести к директории.
-            2. Экспорт несуществующего словаря (vocabulary_id=999) –
+            1. Экспорт несуществующего словаря (vocabulary_id=999) –
                ожидается NotFoundError с сообщением об отсутствии словаря.
             3. Экспорт в неподдерживаемом формате ("md") –
                ожидается InvalidFileFormat с сообщением о неподдерживаемом формате.
@@ -170,23 +171,17 @@ class TestVocabularyService:
             - Вызывается vocabulary_service.export_vocabulary(vocabulary_id, path_to_pass, file_format).
 
         Ожидаемый результат:
-            - Для ошибок (ValueError, NotFoundError, InvalidFileFormat) –
+            - Для ошибок (NotFoundError, InvalidFileFormat) –
               выбрасывается соответствующее исключение с ожидаемым сообщением.
             - Для успешных случаев (форматы json и csv) – возвращается True.
         """
         with expectation:
-            if should_be_file:
-                base_dir = tmp_path_factory.mktemp("base")
-                file_path = base_dir / folder
-                file_path.touch()
-                path_to_pass = file_path
-            else:
-                path_to_pass = tmp_path_factory.mktemp(folder)
+            os.makedirs(settings.EXPORT_DIR, exist_ok=True)
 
-            result = vocabulary_service.export_vocabulary(
-                vocabulary_id, path_to_pass, file_format
-            )
+            result = vocabulary_service.export_vocabulary(vocabulary_id, file_format)
             assert result == expected_result
+
+            shutil.rmtree(settings.EXPORT_DIR)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

@@ -33,7 +33,6 @@ class VocabularyRename(BaseModel):
 class VocabularyInitial(BaseModel):
     vocabulary_id: int
     name: str
-    created_at: datetime
 
 
 class VocabularyList(BaseModel):
@@ -76,5 +75,9 @@ class VocabularyLoadReport(BaseModel):
 
 
 class VocabularyExport(BaseModel):
-    folder: str
     file_format: str
+
+
+class VocabularyExportReport(BaseModel):
+    message: str
+    file_path: str

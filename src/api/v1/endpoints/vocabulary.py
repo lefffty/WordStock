@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status, Path, File, UploadFile
+from fastapi import APIRouter, HTTPException, status, Path, File, UploadFile, Form
 
 from typing import List
 
@@ -15,9 +15,11 @@ from src.schemas.vocabulary import (
     VocabularyInitial,
     VocabularyLoadReport,
     VocabularyImportReport,
+    VocabularyExport,
+    VocabularyExportReport,
 )
 
-from src.core.exceptions import NotFoundError, ValidationError
+from src.core.exceptions import NotFoundError, ValidationError, InvalidFileFormat
 
 router = APIRouter(
     prefix="/vocabulary",
@@ -26,7 +28,10 @@ router = APIRouter(
 
 
 @router.get(
-    "/list", response_model=List[VocabularyList], status_code=status.HTTP_200_OK
+    "/list",
+    response_model=List[VocabularyList],
+    status_code=status.HTTP_200_OK,
+    summary="Returns list of vocabularies",
 )
 async def vocabularies_list(session: DatabaseDependency):
     repo = VocabularyRepository(session)
@@ -35,7 +40,10 @@ async def vocabularies_list(session: DatabaseDependency):
 
 
 @router.get(
-    "/{vocabulary_id}", response_model=VocabularyDetail, status_code=status.HTTP_200_OK
+    "/{vocabulary_id}",
+    response_model=VocabularyDetail,
+    status_code=status.HTTP_200_OK,
+    summary="Returns detail information about vocabulary",
 )
 async def vocabulary_detail(
     session: DatabaseDependency, vocabulary_id: int = Path(ge=1)
@@ -51,7 +59,12 @@ async def vocabulary_detail(
     return vocabulary
 
 
-@router.post("", response_model=VocabularyInitial, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=VocabularyInitial,
+    status_code=status.HTTP_201_CREATED,
+    summary="Creates new vocabulary",
+)
 async def vocabulary_create(session: DatabaseDependency, data: VocabularyCreate):
     repo = VocabularyRepository(session)
     try:
@@ -64,7 +77,11 @@ async def vocabulary_create(session: DatabaseDependency, data: VocabularyCreate)
         )
 
 
-@router.put("/{vocabulary_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.put(
+    "/{vocabulary_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Renames vocabulary",
+)
 async def vocabulary_rename(
     data: VocabularyRename, session: DatabaseDependency, vocabulary_id: int = Path(ge=1)
 ):
@@ -83,7 +100,11 @@ async def vocabulary_rename(
         )
 
 
-@router.delete("/{vocabulary_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{vocabulary_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Deletes vocabulary",
+)
 async def vocabulary_delete(
     session: DatabaseDependency, vocabulary_id: int = Path(ge=1)
 ):
@@ -101,6 +122,7 @@ async def vocabulary_delete(
     "/{vocabulary_id}/import",
     status_code=status.HTTP_201_CREATED,
     response_model=VocabularyImportReport,
+    summary="Imports entries into vocabulary",
 )
 async def vocabulary_import(
     session: DatabaseDependency,
@@ -116,12 +138,18 @@ async def vocabulary_import(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
 
 
 @router.post(
     "/load",
     status_code=status.HTTP_201_CREATED,
     response_model=VocabularyLoadReport,
+    summary="Loads new vocabulary from file with chosen format",
 )
 async def vocabulary_load(
     session: DatabaseDependency,
@@ -139,5 +167,37 @@ async def vocabulary_load(
     except NotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+
+@router.post(
+    "/{vocabulary_id}/export",
+    summary="Exports vocabulary into chosen format",
+    status_code=status.HTTP_200_OK,
+    response_model=VocabularyExportReport,
+)
+async def vocabulary_export(
+    session: DatabaseDependency,
+    data: VocabularyExport,
+    vocabulary_id: int = Path(ge=1),
+):
+    repo = VocabularyRepository(session)
+    service = VocabularyService(repo)
+    try:
+        return service.export_vocabulary(vocabulary_id, **data.model_dump())
+    except NotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        )
+    except InvalidFileFormat as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )

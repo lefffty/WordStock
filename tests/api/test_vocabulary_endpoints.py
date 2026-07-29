@@ -1,9 +1,12 @@
 import json
+import os
+import shutil
 import pytest
 import io
 
 from fastapi import status
 
+from src.core.settings import settings
 from src.models import VocabularyEntry
 from src.core.constants import (
     VOCAB_MIN_LENGTH_ERROR_MSG,
@@ -424,10 +427,23 @@ class TestVocabularyDelete:
 
 
 class TestVocabularyImport:
+    @staticmethod
+    def parse_input_string_to_bytes(data: Any, file_format: str) -> bytes:
+        if isinstance(data, bytes):
+            file_content = data
+        elif file_format == "json":
+            file_content = json.dumps(data).encode("utf-8")
+        elif file_format == "csv":
+            file_content = data.encode("utf-8")
+        else:
+            file_content = str(data).encode("utf-8")
+        return file_content
+
     @pytest.mark.parametrize(
         argnames=[
             "vocabulary_id",
             "data",
+            "filename",
             "mime_type",
             "status_code",
             "expected_json",
@@ -436,6 +452,7 @@ class TestVocabularyImport:
             (
                 1,
                 [{"word": "blabla", "translation": "блабла"}],
+                "data.json",
                 "application/json",
                 status.HTTP_201_CREATED,
                 {
@@ -447,13 +464,15 @@ class TestVocabularyImport:
             (
                 1,
                 [{"word": "blabla", "translation": "блабла"}],
+                "data.txt",
                 "application/txt",
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": "Файл должен быть формата JSON"},
+                {"detail": "Неподдерживаемый формат файла"},
             ),
             (
                 999,
                 [{"word": "blabla", "translation": "блабла"}],
+                "data.json",
                 "application/json",
                 status.HTTP_404_NOT_FOUND,
                 {
@@ -463,6 +482,7 @@ class TestVocabularyImport:
             (
                 1,
                 b"this is not json",
+                "data.json",
                 "application/json",
                 status.HTTP_400_BAD_REQUEST,
                 {"detail": "Некорректный JSON"},
@@ -470,6 +490,7 @@ class TestVocabularyImport:
             (
                 1,
                 b"",
+                "data.json",
                 "application/json",
                 status.HTTP_400_BAD_REQUEST,
                 {"detail": "Файл пуст"},
@@ -480,6 +501,7 @@ class TestVocabularyImport:
         self,
         vocabulary_id,
         data,
+        filename,
         mime_type,
         status_code,
         expected_json,
@@ -523,16 +545,14 @@ class TestVocabularyImport:
                 - Для успешного импорта (201) — отчёт с полями imported, skipped, errors.
                 - Для ошибок (400, 404) — объект с полем detail.
         """
-        if isinstance(data, bytes):
-            file_content = data
-        else:
-            file_content = json.dumps(data, ensure_ascii=False).encode()
+        file_format = filename.split(".")[-1]
+        file_content = self.parse_input_string_to_bytes(data, file_format)
 
         file = io.BytesIO(file_content)
 
         response = client.post(
             f"/vocabulary/{vocabulary_id}/import",
-            files={"file": ("data.json", file, mime_type)},
+            files={"file": (filename, file, mime_type)},
         )
         actual_json = response.json()
 
@@ -542,10 +562,10 @@ class TestVocabularyImport:
 
 class TestVocabularyLoad:
     @pytest.mark.parametrize(
-        argnames=["name", "data", "status_code", "expected_json"],
+        argnames=["filename", "data", "status_code", "expected_json"],
         argvalues=[
             (
-                "Vocab",
+                "Vocab.json",
                 [
                     {"word": "embedded", "translation": "встроенный"},
                     {"word": "drag-and-drop", "translation": "перетаскивание"},
@@ -561,7 +581,7 @@ class TestVocabularyLoad:
                 },
             ),
             (
-                "Vocab",
+                "Vocab.json",
                 [],
                 status.HTTP_201_CREATED,
                 {
@@ -574,21 +594,21 @@ class TestVocabularyLoad:
                 },
             ),
             (
-                "Vocab",
+                "Vocab.json",
                 {},
                 status.HTTP_400_BAD_REQUEST,
                 {"detail": "Ожидается массив объектов"},
             ),
             (
-                "vocab",
+                "vocab.json",
                 [{"word": "test", "translation": "test"}],
                 status.HTTP_400_BAD_REQUEST,
                 {"detail": "Словарь с таким названием(<vocab>) уже существует"},
             ),
         ],
     )
-    def test_load(
-        self, name, data, status_code, expected_json, test_vocabulary_with_entries
+    def test_vocabulary_load(
+        self, filename, data, status_code, expected_json, test_vocabulary_with_entries
     ):
         """
         Параметризованный тест проверяет эндпоинт POST /vocabulary/load,
@@ -633,8 +653,7 @@ class TestVocabularyLoad:
 
         response = client.post(
             "/vocabulary/load",
-            files={"file": (f"{name}.json", file, "application/json")},
-            data={"file_format": "json"},
+            files={"file": (filename, file, "application/json")},
         )
 
         assert response.status_code == status_code
@@ -650,3 +669,103 @@ class TestVocabularyLoad:
                     assert actual_json[key] == value
         else:
             assert actual_json == expected_json
+
+
+class TestVocabularyExport:
+    @pytest.mark.parametrize(
+        argnames=["vocabulary_id", "file_format", "status_code", "expected_json"],
+        argvalues=[
+            (
+                1,
+                "json",
+                status.HTTP_200_OK,
+                {"message": "Экспорт успешно выполнен", "file_path": "vocab.json"},
+            ),
+            (
+                2,
+                "json",
+                status.HTTP_200_OK,
+                {"message": "Экспорт успешно выполнен", "file_path": "vocabulary.json"},
+            ),
+            (
+                999,
+                "json",
+                status.HTTP_404_NOT_FOUND,
+                {"detail": "Словаря с id=999 не существует"},
+            ),
+            (
+                1,
+                "csv",
+                status.HTTP_200_OK,
+                {"message": "Экспорт успешно выполнен", "file_path": "vocab.csv"},
+            ),
+            (
+                1,
+                "txt",
+                status.HTTP_400_BAD_REQUEST,
+                {
+                    "detail": "Неподдерживаемый формат файла(поддерживаемые форматы: *.json, *.csv)"
+                },
+            ),
+        ],
+    )
+    def test_vocabulary_export(
+        self,
+        vocabulary_id,
+        file_format,
+        status_code,
+        expected_json,
+        test_vocabulary_with_entries,
+        test_vocabulary_without_entries,
+    ):
+        """
+        Проверяет эндпоинт POST /vocabulary/{vocabulary_id}/export,
+        который экспортирует словарь в указанном формате (JSON или CSV).
+
+        Параметризованный тест охватывает сценарии:
+            1. Успешный экспорт существующего словаря (vocabulary_id=1) в JSON.
+               Ожидается HTTP 200 OK с сообщением об успехе и именем файла "vocab.json".
+            2. Успешный экспорт другого существующего словаря (vocabulary_id=2) в JSON.
+               Ожидается HTTP 200 OK с сообщением об успехе и именем файла "vocabulary.json".
+            3. Попытка экспорта несуществующего словаря (vocabulary_id=999) –
+               ожидается HTTP 404 Not Found с сообщением об отсутствии словаря.
+            4. Успешный экспорт словаря (vocabulary_id=1) в CSV.
+               Ожидается HTTP 200 OK и имя файла "vocab.csv".
+            5. Попытка экспорта в неподдерживаемый формат ("txt") –
+               ожидается HTTP 400 Bad Request с сообщением о неподдерживаемом формате.
+
+        Предусловия:
+            - В базе данных существуют словари с id=1 (из фикстуры test_vocabulary_with_entries)
+              и id=2 (из фикстуры test_vocabulary_without_entries).
+            - Словаря с id=999 не существует.
+            - Директория для экспорта (settings.EXPORT_DIR) создаётся перед тестом и удаляется после него.
+
+        Действие:
+            - Для каждого набора параметров выполняется POST-запрос с JSON-телом {"file_format": file_format}.
+
+        Ожидаемый результат:
+            - HTTP-статус и тело ответа полностью соответствуют expected_json.
+            - В случае успеха файл сохраняется в директории EXPORT_DIR с именем, соответствующим
+              имени словаря и расширению формата.
+            - После завершения теста директория экспорта рекурсивно удаляется (shutil.rmtree).
+
+        Примечание:
+            - Имя файла в ответе формируется на основе названия словаря, которое задаётся в фикстурах.
+            - Для словаря с id=1 имя "vocab", для id=2 — "vocabulary".
+        """
+        os.makedirs(settings.EXPORT_DIR, exist_ok=True)
+
+        data = {
+            "file_format": file_format,
+        }
+
+        response = client.post(
+            f"/vocabulary/{vocabulary_id}/export",
+            json=data,
+        )
+        actual_json = response.json()
+
+        assert response.status_code == status_code
+        assert actual_json == expected_json
+
+        shutil.rmtree(settings.EXPORT_DIR)
