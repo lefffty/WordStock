@@ -6,13 +6,20 @@ import io
 
 from fastapi import status
 
-from src.core.settings import settings
 from src.models import VocabularyEntry
-from src.core.constants import (
+from src.core.constants import VOCAB_NAME_MAX_LENGTH, SUPPORTED_FILE_FORMATS_STRING
+from src.core.errors import (
+    VOCAB_NOT_FOUND_ERROR_MSG,
+    VOCAB_NOT_UNIQUE_NAME_ERROR,
+    JSON_INCORRECT_FILE_ERROR_MSG,
+    JSON_EXPECTED_ARRAY_OF_OBJECTS_ERROR_MSG,
+    EMPTY_FILE_ERROR_MSG,
     VOCAB_MIN_LENGTH_ERROR_MSG,
     VOCAB_MAX_LENGTH_ERROR_MSG,
-    VOCAB_NAME_MAX_LENGTH,
+    INVALID_FILE_FORMAT_ERROR_MSG,
 )
+from src.core.settings import settings
+
 from .conftest import client
 
 
@@ -110,7 +117,7 @@ class TestVocabularyDetail:
                 999,
                 status.HTTP_404_NOT_FOUND,
                 False,
-                {"detail": "Словаря с id=999 не существует"},
+                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999)},
             ),
             (
                 1,
@@ -212,7 +219,7 @@ class TestVocabularyCreate:
                 {"name": "vocab"},
                 status.HTTP_400_BAD_REQUEST,
                 False,
-                {"detail": "Словарь с таким названием(<vocab>) уже существует"},
+                {"detail": VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")},
             ),
         ],
     )
@@ -283,14 +290,14 @@ class TestVocabularyRename:
                 "vocab",
                 status.HTTP_404_NOT_FOUND,
                 True,
-                {"detail": "Словаря с id=3 не существует"},
+                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(3)},
             ),
             (
                 1,
                 "vocabulary",
                 status.HTTP_400_BAD_REQUEST,
                 True,
-                {"detail": "Словарь с таким названием(<vocabulary>) уже существует"},
+                {"detail": VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocabulary")},
             ),
             (1, "vocab", status.HTTP_204_NO_CONTENT, False, None),
         ],
@@ -354,7 +361,7 @@ class TestVocabularyDelete:
                 999,
                 status.HTTP_404_NOT_FOUND,
                 True,
-                {"detail": "Словаря с id=999 не существует"},
+                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999)},
             ),
         ],
     )
@@ -467,7 +474,11 @@ class TestVocabularyImport:
                 "data.txt",
                 "application/txt",
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": "Неподдерживаемый формат файла"},
+                {
+                    "detail": INVALID_FILE_FORMAT_ERROR_MSG.format(
+                        "txt", SUPPORTED_FILE_FORMATS_STRING
+                    )
+                },
             ),
             (
                 999,
@@ -476,7 +487,7 @@ class TestVocabularyImport:
                 "application/json",
                 status.HTTP_404_NOT_FOUND,
                 {
-                    "detail": "Словаря с id=999 не существует",
+                    "detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999),
                 },
             ),
             (
@@ -485,7 +496,7 @@ class TestVocabularyImport:
                 "data.json",
                 "application/json",
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": "Некорректный JSON"},
+                {"detail": JSON_INCORRECT_FILE_ERROR_MSG},
             ),
             (
                 1,
@@ -493,7 +504,7 @@ class TestVocabularyImport:
                 "data.json",
                 "application/json",
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": "Файл пуст"},
+                {"detail": EMPTY_FILE_ERROR_MSG},
             ),
         ],
     )
@@ -597,13 +608,13 @@ class TestVocabularyLoad:
                 "Vocab.json",
                 {},
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": "Ожидается массив объектов"},
+                {"detail": JSON_EXPECTED_ARRAY_OF_OBJECTS_ERROR_MSG},
             ),
             (
                 "vocab.json",
                 [{"word": "test", "translation": "test"}],
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": "Словарь с таким названием(<vocab>) уже существует"},
+                {"detail": VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")},
             ),
         ],
     )
@@ -691,7 +702,7 @@ class TestVocabularyExport:
                 999,
                 "json",
                 status.HTTP_404_NOT_FOUND,
-                {"detail": "Словаря с id=999 не существует"},
+                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999)},
             ),
             (
                 1,
@@ -704,7 +715,9 @@ class TestVocabularyExport:
                 "txt",
                 status.HTTP_400_BAD_REQUEST,
                 {
-                    "detail": "Неподдерживаемый формат файла(поддерживаемые форматы: *.json, *.csv)"
+                    "detail": INVALID_FILE_FORMAT_ERROR_MSG.format(
+                        "txt", SUPPORTED_FILE_FORMATS_STRING
+                    )
                 },
             ),
         ],

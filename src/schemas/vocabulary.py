@@ -5,6 +5,8 @@ from datetime import datetime
 from src.core.constants import (
     VOCAB_NAME_MAX_LENGTH,
     VOCAB_NAME_MIN_LENGTH,
+)
+from src.core.errors import (
     VOCAB_MAX_LENGTH_ERROR_MSG,
     VOCAB_MIN_LENGTH_ERROR_MSG,
 )

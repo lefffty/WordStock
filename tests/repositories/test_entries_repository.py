@@ -3,7 +3,14 @@ import pytest
 from contextlib import nullcontext as does_not_raise
 
 from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
+
 from src.core.exceptions import NotFoundError
+from src.core.errors import (
+    VOCAB_NOT_FOUND_ERROR_MSG,
+    WORD_NOT_FOUND_ERROR_MSG,
+    TRANSLATION_NOT_FOUND_ERROR_MSG,
+    ENTRY_NOT_FOUND_ERROR_MSG,
+)
 
 
 @pytest.mark.parametrize(
@@ -14,14 +21,21 @@ from src.core.exceptions import NotFoundError
             999,
             1,
             2,
-            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)),
         ),
-        (1, 999, 2, pytest.raises(NotFoundError, match="Слова с id=999 не существует")),
+        (
+            1,
+            999,
+            2,
+            pytest.raises(NotFoundError, match=WORD_NOT_FOUND_ERROR_MSG.format(999)),
+        ),
         (
             1,
             2,
             999,
-            pytest.raises(NotFoundError, match="Перевода слова с id=999 не существует"),
+            pytest.raises(
+                NotFoundError, match=TRANSLATION_NOT_FOUND_ERROR_MSG.format(999)
+            ),
         ),
     ],
 )
@@ -114,28 +128,30 @@ def test_get_entry_by_id(
             1,
             1,
             2,
-            pytest.raises(NotFoundError, match="Записи с id=999 не существует"),
+            pytest.raises(NotFoundError, match=ENTRY_NOT_FOUND_ERROR_MSG.format(999)),
         ),
         (
             1,
             1,
             999,
             2,
-            pytest.raises(NotFoundError, match="Слова с id=999 не существует"),
+            pytest.raises(NotFoundError, match=WORD_NOT_FOUND_ERROR_MSG.format(999)),
         ),
         (
             1,
             1,
             1,
             999,
-            pytest.raises(NotFoundError, match="Перевода слова с id=999 не существует"),
+            pytest.raises(
+                NotFoundError, match=TRANSLATION_NOT_FOUND_ERROR_MSG.format(999)
+            ),
         ),
         (
             1,
             999,
             1,
             2,
-            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)),
         ),
     ],
 )
@@ -185,7 +201,10 @@ def test_update_entry(
     argnames=["entry_id", "expectation"],
     argvalues=[
         (1, does_not_raise()),
-        (999, pytest.raises(NotFoundError, match="Записи с id=999 не существует")),
+        (
+            999,
+            pytest.raises(NotFoundError, match=ENTRY_NOT_FOUND_ERROR_MSG.format(999)),
+        ),
     ],
 )
 def test_delete_entry(

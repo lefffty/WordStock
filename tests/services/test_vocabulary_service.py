@@ -12,6 +12,8 @@ from fastapi import UploadFile
 
 from src.core.settings import settings
 from src.core.exceptions import NotFoundError, InvalidFileFormat
+from src.core.errors import INVALID_FILE_FORMAT_ERROR_MSG, VOCAB_NOT_FOUND_ERROR_MSG
+from src.core.constants import SUPPORTED_FILE_FORMATS_STRING
 
 
 class TestVocabularyService:
@@ -100,7 +102,9 @@ class TestVocabularyService:
             (
                 999,
                 "json",
-                pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+                pytest.raises(
+                    NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)
+                ),
                 None,
             ),
             (
@@ -109,7 +113,9 @@ class TestVocabularyService:
                 pytest.raises(
                     InvalidFileFormat,
                     match=re.escape(
-                        "Неподдерживаемый формат файла(поддерживаемые форматы: *.json, *.csv"
+                        INVALID_FILE_FORMAT_ERROR_MSG.format(
+                            "md", SUPPORTED_FILE_FORMATS_STRING
+                        )
                     ),
                 ),
                 None,
@@ -151,10 +157,10 @@ class TestVocabularyService:
         Параметризованный тест охватывает:
             1. Экспорт несуществующего словаря (vocabulary_id=999) –
                ожидается NotFoundError с сообщением об отсутствии словаря.
-            3. Экспорт в неподдерживаемом формате ("md") –
+            2. Экспорт в неподдерживаемом формате ("md") –
                ожидается InvalidFileFormat с сообщением о неподдерживаемом формате.
-            4. Успешный экспорт в JSON (формат "json") – ожидается возврат True.
-            5. Успешный экспорт в CSV (формат "csv") – ожидается возврат True.
+            3. Успешный экспорт в JSON (формат "json") – ожидается возврат True.
+            4. Успешный экспорт в CSV (формат "csv") – ожидается возврат True.
 
         Предусловия:
             - В базе данных существует словарь с vocabulary_id=1
@@ -222,7 +228,14 @@ class TestVocabularyService:
             (
                 '[{"word": "word", "translation": "translation"}]',
                 "voc.md",
-                pytest.raises(InvalidFileFormat, match="Неподдерживаемый формат файла"),
+                pytest.raises(
+                    InvalidFileFormat,
+                    match=re.escape(
+                        INVALID_FILE_FORMAT_ERROR_MSG.format(
+                            "md", SUPPORTED_FILE_FORMATS_STRING
+                        )
+                    ),
+                ),
                 None,
             ),
         ],
@@ -280,7 +293,14 @@ class TestVocabularyService:
                 1,
                 "data",
                 "data.md",
-                pytest.raises(InvalidFileFormat, match="Неподдерживаемый формат файла"),
+                pytest.raises(
+                    InvalidFileFormat,
+                    match=re.escape(
+                        INVALID_FILE_FORMAT_ERROR_MSG.format(
+                            "md", SUPPORTED_FILE_FORMATS_STRING
+                        )
+                    ),
+                ),
                 None,
             ),
             (
@@ -309,7 +329,9 @@ class TestVocabularyService:
                 999,
                 "word,translation\nword,translation",
                 "data.csv",
-                pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+                pytest.raises(
+                    NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)
+                ),
                 None,
             ),
         ],

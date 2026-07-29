@@ -3,6 +3,8 @@ from pydantic import BaseModel, field_validator
 from src.core.constants import (
     TRANSLATION_TEXT_MAX_LENGTH,
     TRANSLATION_TEXT_MIN_LENGTH,
+)
+from src.core.errors import (
     TRANSLATION_MAX_LENGTH_ERROR_MSG,
     TRANSLATION_MIN_LENGTH_ERROR_MSG,
 )

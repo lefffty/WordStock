@@ -17,6 +17,7 @@ from src.models.vocabulary import Vocabulary
 
 from src.core.exceptions import NotFoundError, ValidationError
 from src.core.constants import WORD_TEXT_MAX_LENGTH, TRANSLATION_TEXT_MAX_LENGTH
+from src.core.errors import VOCAB_NOT_UNIQUE_NAME_ERROR, VOCAB_NOT_FOUND_ERROR_MSG
 
 
 @pytest.mark.parametrize(
@@ -27,7 +28,7 @@ from src.core.constants import WORD_TEXT_MAX_LENGTH, TRANSLATION_TEXT_MAX_LENGTH
             "vocab",
             pytest.raises(
                 ValidationError,
-                match=re.escape("Словарь с таким названием(<vocab>) уже существует"),
+                match=re.escape(VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")),
             ),
         ),
     ],
@@ -206,8 +207,9 @@ def test_delete_vocabulary_raises_value_error(vocabulary_repo):
         - Текст исключения содержит сообщение о том, что словарь с таким id не существует.
     """
     vocabulary_id = 1
-    expected_error_msg = "Словаря с id=1 не существует"
-    with pytest.raises(NotFoundError, match=expected_error_msg):
+    with pytest.raises(
+        NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+    ):
         vocabulary_repo.delete(vocabulary_id)
 
 
@@ -356,7 +358,7 @@ def test_get_vocabulary_returns_only_vocabulary_data(
         (
             999,
             "new_vocab1",
-            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)),
         ),
     ],
 )
@@ -497,7 +499,7 @@ def test_get_by_id(
         ),
         (
             [],
-            pytest.raises(NotFoundError, match="Словаря с id=9999 не существует"),
+            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(9999)),
             9999,
             0,
             0,
@@ -604,7 +606,7 @@ def test_import_data_reuses_existing_words_and_translations(
             [{"word": "apple", "translation": "яблоко"}],
             pytest.raises(
                 ValidationError,
-                match=re.escape("Словарь с таким названием(<vocab>) уже существует"),
+                match=re.escape(VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")),
             ),
             0,
             0,
@@ -682,7 +684,7 @@ def test_load(
     argvalues=[
         (
             999,
-            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)),
             None,
             None,
         ),

@@ -4,12 +4,14 @@ from pathlib import Path
 
 from fastapi import UploadFile
 
-from src.core.exceptions import InvalidFileFormat
 from src.schemas.vocabulary import VocabularyCreate
 from src.repositories.vocabulary import VocabularyRepository
 from src.loaders.factory import create_loader
 
 from src.core.settings import settings
+from src.core.exceptions import InvalidFileFormat
+from src.core.constants import SUPPORTED_FILE_FORMATS_STRING
+from src.core.errors import INVALID_FILE_FORMAT_ERROR_MSG
 
 
 class VocabularyService:
@@ -21,7 +23,11 @@ class VocabularyService:
         loader = create_loader(format)
 
         if not loader:
-            raise InvalidFileFormat("Неподдерживаемый формат файла")
+            raise InvalidFileFormat(
+                INVALID_FILE_FORMAT_ERROR_MSG.format(
+                    format, SUPPORTED_FILE_FORMATS_STRING
+                )
+            )
 
         content = await file.read()
         data = loader.import_from(content)
@@ -33,7 +39,11 @@ class VocabularyService:
         loader = create_loader(format)
 
         if not loader:
-            raise InvalidFileFormat("Неподдерживаемый формат файла")
+            raise InvalidFileFormat(
+                INVALID_FILE_FORMAT_ERROR_MSG.format(
+                    format, SUPPORTED_FILE_FORMATS_STRING
+                )
+            )
 
         content = await file.read()
 
@@ -56,7 +66,9 @@ class VocabularyService:
 
         if not loader:
             raise InvalidFileFormat(
-                "Неподдерживаемый формат файла(поддерживаемые форматы: *.json, *.csv)"
+                INVALID_FILE_FORMAT_ERROR_MSG.format(
+                    file_format, SUPPORTED_FILE_FORMATS_STRING
+                )
             )
 
         loader.export_to(entries, path)

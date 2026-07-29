@@ -5,11 +5,18 @@ from src.schemas.dictation import DictationCreate
 from src.repositories.entries import VocabularyEntriesRepository
 from src.repositories.vocabulary import VocabularyRepository
 from src.models.dictation import Dictation as DictationModel
+
 from src.core.exceptions import (
     VocabularyNotFoundError,
     EmptyVocabularyError,
     InvalidNCorrectError,
     DictationNotFoundError,
+)
+from src.core.errors import (
+    DICTATION_NOT_FOUND_ERROR_MSG,
+    DICTATION_INVALID_N_CORRECT_ERROR_MSG,
+    VOCAB_NOT_FOUND_ERROR_MSG,
+    VOCAB_EMPTY_ERROR_MSG,
 )
 
 
@@ -39,18 +46,20 @@ class DictationRepository:
         vocabulary_id = data.vocabulary_id
 
         if not vocabulary_repo.get_by_id(vocabulary_id):
-            raise VocabularyNotFoundError(f"Словаря с id={vocabulary_id} не существует")
+            raise VocabularyNotFoundError(
+                VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+            )
 
         n_entries = entries_repo.get_entries_count(vocabulary_id)
 
         if n_entries == 0:
-            raise EmptyVocabularyError(f"Словарь с id={vocabulary_id} пустой")
+            raise EmptyVocabularyError(VOCAB_EMPTY_ERROR_MSG.format(vocabulary_id))
 
         n_correct = data.n_correct
 
         if n_correct > n_entries:
             raise InvalidNCorrectError(
-                f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
+                DICTATION_INVALID_N_CORRECT_ERROR_MSG.format(n_correct, n_entries)
             )
 
         dictation = DictationModel(**data.model_dump())
@@ -90,7 +99,9 @@ class DictationRepository:
         dictation = self.get_by_id(dictation_id)
 
         if not dictation:
-            raise DictationNotFoundError(f"Диктанта с id={dictation_id} не существует")
+            raise DictationNotFoundError(
+                DICTATION_NOT_FOUND_ERROR_MSG.format(dictation_id)
+            )
 
         self._session.delete(dictation)
         self._session.commit()

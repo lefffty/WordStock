@@ -7,6 +7,8 @@ from pydantic import ValidationError
 from src.core.constants import (
     TRANSLATION_TEXT_MAX_LENGTH,
     TRANSLATION_TEXT_MIN_LENGTH,
+)
+from src.core.errors import (
     TRANSLATION_MIN_LENGTH_ERROR_MSG,
     TRANSLATION_MAX_LENGTH_ERROR_MSG,
 )

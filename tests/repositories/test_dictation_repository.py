@@ -5,7 +5,14 @@ from contextlib import nullcontext as does_not_raise
 
 from src.models.dictation import DictationDirection
 from src.schemas.dictation import DictationCreate
+
 from src.core.exceptions import NotFoundError, ValidationError
+from src.core.errors import (
+    VOCAB_NOT_FOUND_ERROR_MSG,
+    VOCAB_EMPTY_ERROR_MSG,
+    DICTATION_INVALID_N_CORRECT_ERROR_MSG,
+    DICTATION_NOT_FOUND_ERROR_MSG,
+)
 
 
 @pytest.mark.parametrize(
@@ -16,7 +23,7 @@ from src.core.exceptions import NotFoundError, ValidationError
             999,
             1,
             DictationDirection.WORD_TO_TRANSLATION,
-            pytest.raises(NotFoundError, match="Словаря с id=999 не существует"),
+            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)),
         ),
     ],
 )
@@ -90,9 +97,9 @@ def test_create_dictation_raises_value_error_for_vocabulary_without_entries(
         direction=direction,
     )
 
-    expected_error_msg = f"Словарь с id={vocabulary_id} пустой"
-
-    with pytest.raises(ValidationError, match=expected_error_msg):
+    with pytest.raises(
+        ValidationError, match=VOCAB_EMPTY_ERROR_MSG.format(vocabulary_id)
+    ):
         dictation_repo.create(data)
 
 
@@ -130,9 +137,12 @@ def test_create_dictation_raises_value_error_when_n_correct_is_greate_then_entri
         direction=direction,
     )
 
-    expected_error_msg = f"Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {n_correct} > {n_entries})"
-
-    with pytest.raises(ValidationError, match=re.escape(expected_error_msg)):
+    with pytest.raises(
+        ValidationError,
+        match=re.escape(
+            DICTATION_INVALID_N_CORRECT_ERROR_MSG.format(n_correct, n_entries)
+        ),
+    ):
         dictation_repo.create(data)
 
 
@@ -181,7 +191,12 @@ def test_get_by_id(
     argnames=["dictation_id", "expectation"],
     argvalues=[
         (1, does_not_raise()),
-        (999, pytest.raises(NotFoundError, match="Диктанта с id=999 не существует")),
+        (
+            999,
+            pytest.raises(
+                NotFoundError, match=DICTATION_NOT_FOUND_ERROR_MSG.format(999)
+            ),
+        ),
     ],
 )
 def test_delete_dictation(

@@ -6,6 +6,12 @@ from pydantic import ValidationError
 
 from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
 
+from src.core.errors import (
+    WORD_ID_MIN_VALUE_ERROR_MSG,
+    TRANSLATION_ID_MIN_VALUE_ERROR_MSG,
+    VOCAB_MIN_ID_VALUE_ERROR_MSG,
+)
+
 
 @pytest.mark.parametrize(
     argnames=["_cls", "word_id", "translation_id", "vocabulary_id", "expectation"],
@@ -18,7 +24,7 @@ from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
             1,
             pytest.raises(
                 ValidationError,
-                match="Идентификатор слова должен быть больше или равен 1",
+                match=WORD_ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -28,7 +34,7 @@ from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
             1,
             pytest.raises(
                 ValidationError,
-                match="Идентификатор перевода слова должен быть больше или равен 1",
+                match=TRANSLATION_ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -38,7 +44,7 @@ from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
             0,
             pytest.raises(
                 ValidationError,
-                match="Идентификатор словаря должен быть больше или равен 1",
+                match=VOCAB_MIN_ID_VALUE_ERROR_MSG,
             ),
         ),
         (VocabularyEntryUpdate, 1, 1, 1, does_not_raise()),
@@ -49,7 +55,7 @@ from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
             1,
             pytest.raises(
                 ValidationError,
-                match="Идентификатор слова должен быть больше или равен 1",
+                match=WORD_ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -59,7 +65,7 @@ from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
             1,
             pytest.raises(
                 ValidationError,
-                match="Идентификатор перевода слова должен быть больше или равен 1",
+                match=WORD_ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -69,7 +75,7 @@ from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
             0,
             pytest.raises(
                 ValidationError,
-                match="Идентификатор словаря должен быть больше или равен 1",
+                match=VOCAB_MIN_ID_VALUE_ERROR_MSG,
             ),
         ),
     ],

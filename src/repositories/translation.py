@@ -1,10 +1,11 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from src.core.exceptions import TranslationTextUniqueConstraintError
-
 from src.schemas.translation import TranslationCreate
 from src.models.translation import Translation as TranslationModel
+
+from src.core.exceptions import TranslationTextUniqueConstraintError
+from src.core.errors import TRANSLATION_TEXT_UNIQUE_ERROR_MSG
 
 
 class TranslationRepository:
@@ -62,7 +63,7 @@ class TranslationRepository:
 
         if existing:
             raise TranslationTextUniqueConstraintError(
-                f"Перевод с текстом '{data.text}' уже существует."
+                TRANSLATION_TEXT_UNIQUE_ERROR_MSG.format(data.text)
             )
 
         translation = TranslationModel(**data.model_dump())

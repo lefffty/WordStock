@@ -7,9 +7,8 @@ from contextlib import nullcontext as does_not_raise
 from src.core.constants import (
     WORD_TEXT_MIN_LENGTH,
     WORD_TEXT_MAX_LENGTH,
-    WORD_MIN_LENGTH_ERROR_MSG,
-    WORD_MAX_LENGTH_ERROR_MSG,
 )
+from src.core.errors import WORD_MIN_LENGTH_ERROR_MSG, WORD_MAX_LENGTH_ERROR_MSG
 from src.schemas.word import WordCreate
 
 

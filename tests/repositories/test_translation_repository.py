@@ -3,14 +3,22 @@ import pytest
 from contextlib import nullcontext as does_not_raise
 
 from src.schemas.translation import TranslationCreate
+
 from src.core.exceptions import UniqueConstraintError
+from src.core.errors import TRANSLATION_TEXT_UNIQUE_ERROR_MSG
 
 
 @pytest.mark.parametrize(
     argnames=["text", "expectation"],
     argvalues=[
         ("текст", does_not_raise()),
-        ("бла", pytest.raises(UniqueConstraintError)),
+        (
+            "бла",
+            pytest.raises(
+                UniqueConstraintError,
+                match=TRANSLATION_TEXT_UNIQUE_ERROR_MSG.format("бла"),
+            ),
+        ),
     ],
 )
 def test_translation_create(text, expectation, test_translations, translation_repo):
