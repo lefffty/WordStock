@@ -65,7 +65,7 @@ from src.core.errors import (
             1,
             pytest.raises(
                 ValidationError,
-                match=WORD_ID_MIN_VALUE_ERROR_MSG,
+                match=TRANSLATION_ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
