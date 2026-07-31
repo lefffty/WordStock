@@ -1,131 +1,121 @@
-from playwright.sync_api import expect
+from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
 
 
-def test_back_button_is_displayed(vocabulary_without_entries_page):
-    """
-    Проверяет, что кнопка возврата (стрелка влево) отображается на странице словаря.
+class TestVocabularyPageUIElements:
+    def test_back_button_is_displayed(self, vocabulary_without_entries_page):
+        """
+        Проверяет, что кнопка возврата (стрелка влево) отображается на странице словаря.
 
-    Предусловия:
-        - Открыта страница словаря без записей.
-        - Кнопка возврата должна присутствовать в DOM.
+        Предусловия:
+            - Открыта страница словаря без записей.
+            - Кнопка возврата должна присутствовать в DOM.
 
-    Действие:
-        - Ожидание появления кнопки с классом ".back-button".
-        - Проверка её видимости.
+        Действие:
+            - Ожидание появления кнопки с классом ".back-button".
+            - Проверка её видимости.
 
-    Ожидаемый результат:
-        - Кнопка возврата видима на странице.
-    """
-    vocabulary_without_entries_page.wait_for_selector(
-        ".back-button", timeout=15000, state="visible"
-    )
-    back_btn = vocabulary_without_entries_page.locator("#back-btn")
-    expect(back_btn).to_be_visible()
+        Ожидаемый результат:
+            - Кнопка возврата видима на странице.
+        """
+        vocabulary_page = VocabularyDetailPage(vocabulary_without_entries_page)
+        vocabulary_page.check_back_btn_is_visible()
 
+    def test_delete_vocabulary_button_is_displayed(
+        self, vocabulary_without_entries_page
+    ):
+        """
+        Проверяет, что кнопка удаления словаря (корзина) отображается на странице.
 
-def test_delete_vocabulary_button_is_displayed(vocabulary_without_entries_page):
-    """
-    Проверяет, что кнопка удаления словаря (корзина) отображается на странице.
+        Предусловия:
+            - Открыта страница словаря без записей.
+            - Кнопка удаления должна присутствовать в DOM.
 
-    Предусловия:
-        - Открыта страница словаря без записей.
-        - Кнопка удаления должна присутствовать в DOM.
+        Действие:
+            - Ожидание появления кнопки с классом ".delete-button".
+            - Проверка её видимости.
 
-    Действие:
-        - Ожидание появления кнопки с классом ".delete-button".
-        - Проверка её видимости.
+        Ожидаемый результат:
+            - Кнопка удаления видима на странице.
+        """
+        vocabulary_page = VocabularyDetailPage(vocabulary_without_entries_page)
+        vocabulary_page.check_delete_btn_is_visible()
 
-    Ожидаемый результат:
-        - Кнопка удаления видима на странице.
-    """
-    vocabulary_without_entries_page.wait_for_selector(
-        ".delete-button", timeout=15000, state="visible"
-    )
-    delete_btn = vocabulary_without_entries_page.locator("#delete-btn")
-    expect(delete_btn).to_be_visible()
+    def test_add_entry_button_is_displayed(self, vocabulary_without_entries_page):
+        """
+        Проверяет, что кнопка «Добавить слово» отображается на странице словаря.
 
+        Предусловия:
+            - Открыта страница словаря без записей.
+            - Кнопка добавления должна присутствовать в DOM.
 
-def test_add_entry_button_is_displayed(vocabulary_without_entries_page):
-    """
-    Проверяет, что кнопка «Добавить слово» отображается на странице словаря.
+        Действие:
+            - Ожидание появления кнопки с классом ".add-entry-button".
+            - Проверка её видимости.
 
-    Предусловия:
-        - Открыта страница словаря без записей.
-        - Кнопка добавления должна присутствовать в DOM.
+        Ожидаемый результат:
+            - Кнопка «Добавить слово» видима на странице.
+        """
+        vocabulary_page = VocabularyDetailPage(vocabulary_without_entries_page)
+        vocabulary_page.check_add_entry_btn_is_visible()
 
-    Действие:
-        - Ожидание появления кнопки с классом ".add-entry-button".
-        - Проверка её видимости.
+    def test_start_dictation_button_is_not_displayed_for_vocabulary_without_entries(
+        self,
+        vocabulary_without_entries_page,
+    ):
+        """
+        Проверяет, что кнопка «Диктант» НЕ отображается для словаря без записей.
 
-    Ожидаемый результат:
-        - Кнопка «Добавить слово» видима на странице.
-    """
-    vocabulary_without_entries_page.wait_for_selector(
-        ".add-entry-button", timeout=15000, state="visible"
-    )
-    add_entry_btn = vocabulary_without_entries_page.locator("#add-entry-btn")
-    expect(add_entry_btn).to_be_visible()
+        Предусловия:
+            - Открыта страница словаря без записей.
+            - Кнопка диктанта должна отсутствовать в DOM или быть скрыта.
 
+        Действие:
+            - Поиск кнопки с классом ".dictation-button".
+            - Проверка, что она не видима.
 
-def test_start_dictation_button_is_not_displayed_for_vocabulary_without_entries(
-    vocabulary_without_entries_page,
-):
-    """
-    Проверяет, что кнопка «Диктант» НЕ отображается для словаря без записей.
+        Ожидаемый результат:
+            - Кнопка «Диктант» скрыта, так как в словаре нет слов для проверки.
+        """
+        vocabulary_page = VocabularyDetailPage(vocabulary_without_entries_page)
+        vocabulary_page.check_dictation_btn_is_not_visible()
 
-    Предусловия:
-        - Открыта страница словаря без записей.
-        - Кнопка диктанта должна отсутствовать в DOM или быть скрыта.
+    def test_import_button_is_displayed(self, vocabulary_without_entries_page):
+        """
+        Проверяет, что кнопка «Импорт» отображается на странице словаря.
 
-    Действие:
-        - Поиск кнопки с классом ".dictation-button".
-        - Проверка, что она не видима.
+        Предусловия:
+            - Открыта страница словаря без записей.
+            - Кнопка импорта должна присутствовать в DOM.
 
-    Ожидаемый результат:
-        - Кнопка «Диктант» скрыта, так как в словаре нет слов для проверки.
-    """
-    dict_btn = vocabulary_without_entries_page.locator("#dictation-btn")
-    expect(dict_btn).not_to_be_visible()
+        Действие:
+            - Ожидание появления кнопки с классом ".import-button".
+            - Проверка её видимости.
 
+        Ожидаемый результат:
+            - Кнопка «Импорт» видима на странице.
+        """
+        vocabulary_page = VocabularyDetailPage(vocabulary_without_entries_page)
+        vocabulary_page.check_import_btn_is_visible()
 
-def test_import_button_is_displayed(vocabulary_without_entries_page):
-    """
-    Проверяет, что кнопка «Импорт» отображается на странице словаря.
+    def test_start_dictation_button_is_displayed_for_vocabulary_with_entries(
+        self,
+        vocabulary_with_entries_and_dictations_page,
+    ):
+        """
+        Проверяет, что кнопка «Диктант» отображается для словаря с записями.
 
-    Предусловия:
-        - Открыта страница словаря без записей.
-        - Кнопка импорта должна присутствовать в DOM.
+        Предусловия:
+            - Открыта страница словаря с записями.
+            - В словаре есть хотя бы одна пара слово-перевод.
 
-    Действие:
-        - Ожидание появления кнопки с классом ".import-button".
-        - Проверка её видимости.
+        Действие:
+            - Поиск кнопки с классом ".dictation-button".
+            - Проверка её видимости.
 
-    Ожидаемый результат:
-        - Кнопка «Импорт» видима на странице.
-    """
-    vocabulary_without_entries_page.wait_for_selector(
-        ".import-button", timeout=15000, state="visible"
-    )
-    import_btn = vocabulary_without_entries_page.locator("#import-btn")
-    expect(import_btn).to_be_visible()
-
-
-def test_start_dictation_button_is_displayed_for_vocabulary_with_entries(
-    vocabulary_with_entries_and_dictations_page,
-):
-    """
-    Проверяет, что кнопка «Диктант» отображается для словаря с записями.
-
-    Предусловия:
-        - Открыта страница словаря с записями.
-        - В словаре есть хотя бы одна пара слово-перевод.
-
-    Действие:
-        - Поиск кнопки с классом ".dictation-button".
-        - Проверка её видимости.
-
-    Ожидаемый результат:
-        - Кнопка «Диктант» видима, так как есть слова для проверки.
-    """
-    dict_btn = vocabulary_with_entries_and_dictations_page.locator("#dictation-btn")
-    expect(dict_btn).to_be_visible()
+        Ожидаемый результат:
+            - Кнопка «Диктант» видима, так как есть слова для проверки.
+        """
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
+        vocabulary_page.check_dictation_btn_is_visible()

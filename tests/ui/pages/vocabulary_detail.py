@@ -12,11 +12,41 @@ class VocabularyDetailPage:
     def __init__(self, page: Page):
         self._page = page
         self._vocab_name = page.locator("#vocab-name")
-        self._vocab_name.wait_for(timeout=15000, state="visible")
-
+        self._back_btn = page.locator("#back-btn")
+        self._delete_btn = page.locator("#delete-btn")
+        self._add_entry_btn = page.locator("#add-entry-btn")
+        self._dictation_btn = page.locator("#dictation-btn")
+        self._import_btn = page.locator("#import-btn")
         self._dictation_results = page.locator(".vocab-dictation-row")
         self._dictation_start_btn = page.locator("#dictation-btn")
-        self._dictation_start_btn.wait_for(timeout=15000, state="visible")
+
+    def check_back_btn_is_visible(self):
+        self._back_btn.wait_for(timeout=15000, state="visible")
+        self._back_btn.scroll_into_view_if_needed()
+        expect(self._back_btn).to_be_visible()
+
+    def check_delete_btn_is_visible(self):
+        self._delete_btn.wait_for(timeout=15000, state="visible")
+        self._delete_btn.scroll_into_view_if_needed()
+        expect(self._delete_btn).to_be_visible()
+
+    def check_add_entry_btn_is_visible(self):
+        self._add_entry_btn.wait_for(timeout=15000, state="visible")
+        self._add_entry_btn.scroll_into_view_if_needed()
+        expect(self._add_entry_btn).to_be_visible()
+
+    def check_dictation_btn_is_visible(self):
+        self._dictation_btn.wait_for(timeout=15000, state="visible")
+        self._dictation_btn.scroll_into_view_if_needed()
+        expect(self._dictation_btn).to_be_visible()
+
+    def check_dictation_btn_is_not_visible(self):
+        expect(self._dictation_btn).not_to_be_visible()
+
+    def check_import_btn_is_visible(self):
+        self._import_btn.wait_for(timeout=15000, state="visible")
+        self._import_btn.scroll_into_view_if_needed()
+        expect(self._import_btn).to_be_visible()
 
     def check_vocabulary_name(self, text: str):
         """
