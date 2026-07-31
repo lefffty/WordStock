@@ -83,3 +83,32 @@ class VocabularyListPage:
             - Сообщение с id="empty-list-message" видимо.
         """
         expect(self._empty_message).to_be_visible()
+
+    def check_nth_card_data(self, index: int, header_text: str, text: str):
+        """
+        Проверяет, что карточка словаря с указанным индексом содержит ожидаемые данные:
+        название словаря (в заголовке h3) и количество слов (в первом параграфе).
+
+        Аргументы:
+            index (int): Индекс карточки (начиная с 0).
+            header_text (str): Ожидаемый текст заголовка (название словаря).
+            text (str): Ожидаемый текст первого параграфа (например, "Слов: 5").
+
+        Предусловия:
+            - На странице присутствует карточка с указанным индексом.
+            - Карточка видима.
+
+        Ожидаемый результат:
+            - Заголовок и параграф видимы.
+            - Текст заголовка соответствует header_text.
+            - Текст параграфа соответствует text.
+        """
+        card = self._vocabularies_cards.nth(index)
+        header = card.locator("h3")
+        paragraph = card.locator("p").first
+
+        expect(header).to_be_visible()
+        expect(paragraph).to_be_visible()
+
+        expect(header).to_have_text(header_text)
+        expect(paragraph).to_have_text(text)

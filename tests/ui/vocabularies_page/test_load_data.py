@@ -1,4 +1,4 @@
-from playwright.sync_api import expect
+from tests.ui.pages.vocabulary_list import VocabularyListPage
 
 
 def test_vocabulary_card_contains_valid_data(dictionaries_page):
@@ -21,16 +21,9 @@ def test_vocabulary_card_contains_valid_data(dictionaries_page):
         - Заголовок содержит правильное имя словаря.
         - Параграф содержит правильное количество слов (0).
     """
-    dictionaries_page.wait_for_selector(
-        ".vocabulary-card", timeout=10000, state="visible"
+    list_page = VocabularyListPage(dictionaries_page)
+    list_page.check_nth_card_data(
+        0,
+        "test vocabulary",
+        " Слов: 0"
     )
-    card = dictionaries_page.locator(".vocabulary-card").first
-    expect(card).to_be_visible()
-    header = card.locator("h3")
-    p = card.locator("p").first
-
-    expect(header).to_be_visible()
-    expect(p).to_be_visible()
-
-    expect(header).to_have_text("test vocabulary")
-    expect(p).to_have_text(" Слов: 0")
