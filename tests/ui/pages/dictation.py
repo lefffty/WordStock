@@ -1,6 +1,6 @@
 from playwright.sync_api import Page, expect
 
-from tests.ui.pages.dictation_modal import DictationResultsModal
+from tests.ui.windows.dictation import DictationResultsModal
 
 
 class DictationPage:

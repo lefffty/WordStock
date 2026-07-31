@@ -1,297 +1,155 @@
-import pytest
-import tempfile
-import os
-import re
-import json
-
-from playwright.sync_api import sync_playwright, expect
-
-
-@pytest.fixture(scope="function")
-def dictionaries_page(test_server):
-    """
-    Фикстура, открывающая страницу со списком словарей.
-    Перед открытием страницы создаётся тестовый словарь через API,
-    чтобы на странице была хотя бы одна карточка.
-
-    Шаги:
-        1. Запуск браузера Chromium с развёрнутым окном.
-        2. Открытие главной страницы приложения.
-        3. Создание тестового словаря через API (POST /vocabulary).
-        4. Повторный переход на главную страницу.
-        5. Открытие бокового меню и переход на страницу "Список словарей".
-        6. Возврат объекта page для использования в тестах.
-        7. Закрытие браузера после завершения теста.
-
-    Возвращает:
-        Page: объект страницы Playwright, готовый к использованию.
-    """
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=False,
-            args=[
-                "--window-position=0,0",
-                "--start-maximized",
-            ],
-        )
-        page = browser.new_page()
-        page.goto("http://127.0.0.1:8000/")
-
-        response = page.request.post(
-            "http://127.0.0.1:8000/vocabulary",
-            data={
-                "name": "test vocabulary",
-            },
-        )
-        assert response.ok
-
-        page.goto("http://127.0.0.1:8000/")
-
-        menu_toggle = page.locator(".menu-toggle")
-        sidebar = page.locator(".sidebar")
-        dict_menu = page.locator("[data-page='dictionaries']")
-
-        menu_toggle.click(force=True)
-
-        expect(sidebar).to_have_class(re.compile(r"\bopen\b"), timeout=5000)
-
-        dict_menu.scroll_into_view_if_needed()
-        dict_menu.click(force=True)
-
-        yield page
-
-        browser.close()
-
-
-def test_click_on_vocabulary_card_opens_vocabulary_detail_page(dictionaries_page):
-    """
-    Проверяет, что клик по карточке словаря открывает страницу деталей.
-    В данном тесте мы проверяем, что карточка содержит правильное имя и количество слов.
-    """
-    cards = dictionaries_page.locator(".vocabulary-card")
-    expect(cards).to_be_visible()
-    expect(cards).to_have_count(1)
-
-    card = cards.first
-
-    header = card.locator("h3")
-    paragraph = card.locator("p").first
-
-    expect(header).to_have_text("test vocabulary")
-    expect(paragraph).to_have_text(" Слов: 0")
-
-
-def test_create_vocabulary_form_is_opened_when_clicking_on_create_new_vocabulary_button(
-    dictionaries_page,
-):
-    """
-    Проверяет, что при клике на кнопку «Создать новый словарь» появляется форма создания.
-    """
-    add_new = dictionaries_page.locator(".add-button")
-    add_new.scroll_into_view_if_needed()
-    expect(add_new).to_be_visible()
-
-    add_new.click(force=True)
-
-    form = dictionaries_page.locator("#add-vocabulary-form")
-
-    expect(form).to_be_visible()
-
-    input_field = form.locator("#vocabulary-name")
-    submit_btn = form.locator(".btn-submit")
-    cancel_btn = form.locator(".btn-cancel")
-
-    expect(input_field).to_be_visible()
-    expect(submit_btn).to_be_visible()
-    expect(cancel_btn).to_be_visible()
-
-
-def test_load_vocabulary_modal_window_is_opened_when_clicking_on_load_vocabulary_button(
-    dictionaries_page,
-):
-    """
-    Проверяет, что при клике на кнопку загрузки открывается диалог выбора файла.
-    """
-    load_btn = dictionaries_page.locator(".load-button")
-    load_btn.scroll_into_view_if_needed()
-    expect(load_btn).to_be_visible()
-
-    with dictionaries_page.expect_file_chooser() as fc_info:
-        load_btn.click(force=True)
-
-    file_chooser = fc_info.value
-    assert file_chooser
-
-
-def test_file_dialog_cancel_does_not_change_vocabulary_count(dictionaries_page):
-    """
-    Проверяет, что отмена выбора файла в диалоге не изменяет количество словарей.
-
-    Предусловия:
-        - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
-        - Количество карточек словарей известно до открытия диалога.
-
-    Действие:
-        - Нажатие на кнопку загрузки (load-button), которая открывает файловый диалог.
-        - Файл НЕ выбирается (диалог закрывается без выбора, что эквивалентно нажатию "Отмена").
-
-    Ожидаемый результат:
-        - Количество карточек словарей остаётся неизменным.
-        - Никаких новых словарей не создаётся.
-    """
-    cards_count_before = dictionaries_page.locator(".vocabulary-card").count()
-
-    load_btn = dictionaries_page.locator(".load-button")
-    load_btn.scroll_into_view_if_needed()
-    expect(load_btn).to_be_visible()
-
-    with dictionaries_page.expect_file_chooser():
-        load_btn.click(force=True)
-
-    expect(dictionaries_page.locator(".vocabulary-card")).to_have_count(
-        cards_count_before,
-        timeout=15000,
-    )
-
-
-def test_create_new_vocabulary_cancel_does_not_change_vocabulary_count(
-    dictionaries_page,
-):
-    """
-    Проверяет, что отмена создания нового словаря (клик по кнопке «Отмена») не изменяет количество словарей.
-
-    Предусловия:
-        - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
-        - Количество карточек словарей известно до открытия формы.
-
-    Действие:
-        - Нажатие на кнопку "Создать новый словарь" (add-button).
-        - Появление формы создания.
-        - Нажатие на кнопку "Отмена" в форме.
-
-    Ожидаемый результат:
-        - Форма закрывается.
-        - Количество карточек словарей остаётся неизменным.
-        - Новый словарь не создаётся.
-    """
-    cards_count_before = dictionaries_page.locator(".vocabulary-card").count()
-    add_btn = dictionaries_page.locator(".add-button")
-    add_btn.scroll_into_view_if_needed()
-    expect(add_btn).to_be_visible()
-    add_btn.click(force=True)
-
-    form = dictionaries_page.locator("#add-vocabulary-form")
-    expect(form).to_be_visible()
-
-    cancel_btn = form.locator(".btn-cancel")
-    expect(cancel_btn).to_be_visible()
-
-    cancel_btn.click(force=True)
-
-    expect(dictionaries_page.locator(".vocabulary-card")).to_have_count(
-        cards_count_before,
-        timeout=15000,
-    )
-
-
-def test_create_new_vocabulary_form_submit_increases_count(dictionaries_page):
-    """
-    Тест проверяет, что после заполнения формы создания нового словаря и отправки данных
-    количество словарей на странице увеличивается на 1, и новая карточка появляется в списке.
-
-    Предусловия:
-        - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
-        - Карточки словарей загружены и видимы.
-
-    Действие:
-        - Нажатие на кнопку "Создать новый словарь" (add-button).
-        - Появление формы создания.
-        - Заполнение поля названия словаря.
-        - Нажатие на кнопку "Создать".
-
-    Ожидаемый результат:
-        - Количество карточек словарей увеличивается на 1.
-        - Новая карточка появляется на странице.
-    """
-    dictionaries_page.wait_for_selector(
-        ".vocabulary-card", timeout=15000, state="visible"
-    )
-    cards_count_before = dictionaries_page.locator(".vocabulary-card").count()
-
-    add_btn = dictionaries_page.locator(".add-button")
-    add_btn.scroll_into_view_if_needed()
-    expect(add_btn).to_be_visible()
-    add_btn.click(force=True)
-
-    form = dictionaries_page.locator("#add-vocabulary-form")
-    expect(form).to_be_visible()
-
-    name = form.locator("#vocabulary-name")
-    name.fill("test vocabulary name")
-
-    submit_btn = form.locator(".btn-submit")
-    expect(submit_btn).to_be_visible()
-    submit_btn.click(force=True)
-
-    expect(dictionaries_page.locator(".vocabulary-card")).to_have_count(
-        cards_count_before + 1,
-        timeout=15000,
-    )
-
-
-def test_load_vocabulary_file_submit_increases_count(dictionaries_page):
-    """
-    Тест проверяет, что загрузка валидного JSON-файла с парами слов через кнопку импорта
-    приводит к созданию нового словаря и увеличению количества карточек на странице на 1.
-
-    Предусловия:
-        - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
-        - Создан временный JSON-файл с корректными данными (одна пара слово-перевод).
-
-    Действие:
-        - Нажатие на кнопку загрузки (load-button).
-        - Открытие диалога выбора файла.
-        - Выбор подготовленного JSON-файла.
-        - Ожидание появления модального окна SweetAlert2 с результатом.
-        - Закрытие модального окна нажатием на кнопку "OK".
-
-    Ожидаемый результат:
-        - Количество карточек словарей увеличивается на 1.
-        - Новая карточка появляется на странице.
-        - Имя нового словаря соответствует имени файла (без расширения).
-        - Временный файл удалён после завершения теста.
-    """
-    json_data = [
-        {
-            "word": "test_word",
-            "translation": "test_translation",
-        }
-    ]
-
-    fd, file_path = tempfile.mkstemp(suffix=".json")
-
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
-        f.flush()
-
-    cards_count_before = dictionaries_page.locator(".vocabulary-card").count()
-
-    load_btn = dictionaries_page.locator(".load-button")
-    load_btn.scroll_into_view_if_needed()
-    expect(load_btn).to_be_visible()
-
-    with dictionaries_page.expect_file_chooser() as fc_info:
-        load_btn.click(force=True)
-
-    file_chooser = fc_info.value
-    file_chooser.set_files(file_path)
-
-    dictionaries_page.wait_for_selector(".swal2-modal", state="visible", timeout=10000)
-    dictionaries_page.locator(".swal2-confirm").click()
-
-    expect(dictionaries_page.locator(".vocabulary-card")).to_have_count(
-        cards_count_before + 1, timeout=15000
-    )
-
-    if os.path.exists(file_path):
-        os.remove(file_path)
+from tests.ui.pages.vocabulary_list import VocabularyListPage
+from tests.ui.vocabularies_page.conftest import dictionary_data
+
+
+class TestVocabularyListUserInteraction:
+    def test_click_on_vocabulary_card_opens_vocabulary_detail_page(
+        self, dictionaries_page
+    ):
+        """
+        Проверяет, что клик по карточке словаря открывает страницу деталей.
+        В данном тесте мы проверяем, что карточка содержит правильное имя и количество слов.
+        """
+        list_page = VocabularyListPage(dictionaries_page)
+        list_page.check_cards_count(1)
+        list_page.check_nth_card_data(0, "test vocabulary", "Слов: 0")
+
+    def test_create_vocabulary_form_is_opened_when_clicking_on_create_new_vocabulary_button(
+        self,
+        dictionaries_page,
+    ):
+        """
+        Проверяет, что при клике на кнопку «Создать новый словарь» появляется форма создания.
+        """
+        list_page = VocabularyListPage(dictionaries_page)
+        list_page.check_add_btn_is_visible()
+        create_form = list_page.add_vocabulary()
+
+        create_form.check_form_is_visible()
+        create_form.check_submit_btn_is_visible()
+        create_form.check_cancel_btn_is_visible()
+        create_form.check_input_field_is_visible()
+
+    def test_load_vocabulary_modal_window_is_opened_when_clicking_on_load_vocabulary_button(
+        self, dictionaries_page, dictionary_data
+    ):
+        """
+        Проверяет, что при клике на кнопку загрузки открывается диалог выбора файла.
+        """
+        list_page = VocabularyListPage(dictionaries_page)
+        file_chooser = list_page.load_vocabulary(dictionary_data)
+        assert file_chooser
+
+    def test_file_dialog_cancel_does_not_change_vocabulary_count(
+        self, dictionaries_page
+    ):
+        """
+        Проверяет, что отмена выбора файла в диалоге не изменяет количество словарей.
+
+        Предусловия:
+            - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
+            - Количество карточек словарей известно до открытия диалога.
+
+        Действие:
+            - Нажатие на кнопку загрузки (load-button), которая открывает файловый диалог.
+            - Файл НЕ выбирается (диалог закрывается без выбора, что эквивалентно нажатию "Отмена").
+
+        Ожидаемый результат:
+            - Количество карточек словарей остаётся неизменным.
+            - Никаких новых словарей не создаётся.
+        """
+        list_page = VocabularyListPage(dictionaries_page)
+        cards_count_before = list_page.get_cards_count()
+        list_page.load_vocabulary()
+        list_page.check_cards_count(cards_count_before)
+
+    def test_create_new_vocabulary_cancel_does_not_change_vocabulary_count(
+        self,
+        dictionaries_page,
+    ):
+        """
+        Проверяет, что отмена создания нового словаря (клик по кнопке «Отмена») не изменяет количество словарей.
+
+        Предусловия:
+            - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
+            - Количество карточек словарей известно до открытия формы.
+
+        Действие:
+            - Нажатие на кнопку "Создать новый словарь" (add-button).
+            - Появление формы создания.
+            - Нажатие на кнопку "Отмена" в форме.
+
+        Ожидаемый результат:
+            - Форма закрывается.
+            - Количество карточек словарей остаётся неизменным.
+            - Новый словарь не создаётся.
+        """
+        list_page = VocabularyListPage(dictionaries_page)
+        cards_count_before = list_page.get_cards_count()
+
+        create_form = list_page.add_vocabulary()
+        create_form.check_form_is_visible()
+        create_form.check_cancel_btn_is_visible()
+
+        list_page = create_form.close()
+        list_page.check_cards_count(cards_count_before)
+
+    def test_create_new_vocabulary_form_submit_increases_count(self, dictionaries_page):
+        """
+        Тест проверяет, что после заполнения формы создания нового словаря и отправки данных
+        количество словарей на странице увеличивается на 1, и новая карточка появляется в списке.
+
+        Предусловия:
+            - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
+            - Карточки словарей загружены и видимы.
+
+        Действие:
+            - Нажатие на кнопку "Создать новый словарь" (add-button).
+            - Появление формы создания.
+            - Заполнение поля названия словаря.
+            - Нажатие на кнопку "Создать".
+
+        Ожидаемый результат:
+            - Количество карточек словарей увеличивается на 1.
+            - Новая карточка появляется на странице.
+        """
+        list_page = VocabularyListPage(dictionaries_page)
+        cards_count_before = list_page.get_cards_count()
+
+        create_form = list_page.add_vocabulary()
+        create_form.check_form_is_visible()
+        create_form.fill("test vocabulary name")
+        list_page = create_form.submit()
+
+        list_page.check_cards_count(cards_count_before + 1)
+
+    def test_load_vocabulary_file_submit_increases_count(
+        self, dictionaries_page, dictionary_data
+    ):
+        """
+        Тест проверяет, что загрузка валидного JSON-файла с парами слов через кнопку импорта
+        приводит к созданию нового словаря и увеличению количества карточек на странице на 1.
+
+        Предусловия:
+            - На странице уже есть один словарь (созданный в фикстуре dictionaries_page).
+            - Создан временный JSON-файл с корректными данными (одна пара слово-перевод).
+
+        Действие:
+            - Нажатие на кнопку загрузки (load-button).
+            - Открытие диалога выбора файла.
+            - Выбор подготовленного JSON-файла.
+            - Ожидание появления модального окна SweetAlert2 с результатом.
+            - Закрытие модального окна нажатием на кнопку "OK".
+
+        Ожидаемый результат:
+            - Количество карточек словарей увеличивается на 1.
+            - Новая карточка появляется на странице.
+            - Имя нового словаря соответствует имени файла (без расширения).
+            - Временный файл удалён после завершения теста.
+        """
+        list_page = VocabularyListPage(dictionaries_page)
+        cards_count_before = list_page.get_cards_count()
+        list_page.check_load_btn_is_visible()
+        modal_window = list_page.load_vocabulary(dictionary_data)
+        list_page = modal_window.confirm()
+        list_page.check_cards_count(cards_count_before + 1)

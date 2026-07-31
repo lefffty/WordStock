@@ -1,6 +1,6 @@
 from playwright.sync_api import Page, expect
 
-from tests.ui.pages.direction_modal import DirectionModal
+from tests.ui.windows.direction import DirectionModal
 
 
 class VocabularyDetailPage:

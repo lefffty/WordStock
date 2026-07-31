@@ -1,5 +1,8 @@
 from playwright.sync_api import Page, expect
 
+from tests.ui.forms.create_vocabulary import VocabularyCreateForm
+from tests.ui.windows.vocabulary import VocabularyLoadWindow
+
 
 class VocabularyListPage:
     """
@@ -10,9 +13,12 @@ class VocabularyListPage:
 
     def __init__(self, page: Page):
         self._page = page
+
+        page.wait_for_timeout(timeout=250)
+
         self._header = page.locator("#page-dictionaries h1")
-        self._add_btn = page.locator(".add-button")
-        self._load_btn = page.locator(".load-button")
+        self._add_btn = page.locator("#add-btn")
+        self._load_btn = page.locator("#load-btn")
         self._vocabularies_cards = page.locator(".vocabulary-card")
         self._empty_message = page.locator("#empty-list-message")
 
@@ -41,6 +47,7 @@ class VocabularyListPage:
         Ожидаемый результат:
             - Кнопка с классом .add-button видима.
         """
+        self._add_btn.scroll_into_view_if_needed()
         expect(self._add_btn).to_be_visible()
 
     def check_load_btn_is_visible(self):
@@ -53,6 +60,7 @@ class VocabularyListPage:
         Ожидаемый результат:
             - Кнопка с классом .load-button видима.
         """
+        self._add_btn.scroll_into_view_if_needed()
         expect(self._load_btn).to_be_visible()
 
     def check_nth_card_to_be_visible(self, index: int):
@@ -112,3 +120,29 @@ class VocabularyListPage:
 
         expect(header).to_have_text(header_text)
         expect(paragraph).to_have_text(text)
+
+    def get_cards_count(self):
+        return self._vocabularies_cards.count()
+
+    def check_cards_count(self, count: int):
+        expect(self._vocabularies_cards).to_have_count(count)
+
+    def load_vocabulary(
+        self, file_path: str | None = None
+    ) -> VocabularyLoadWindow | None:
+        expect(self._load_btn).to_be_visible()
+        self._load_btn.scroll_into_view_if_needed()
+
+        with self._page.expect_file_chooser() as fc_info:
+            self._load_btn.click(force=True)
+
+        if file_path:
+            file_chooser = fc_info.value
+            file_chooser.set_files(file_path)
+            return VocabularyLoadWindow(self._page)
+        return None
+
+    def add_vocabulary(self):
+        self._add_btn.scroll_into_view_if_needed()
+        self._add_btn.click(force=True)
+        return VocabularyCreateForm(self._page)

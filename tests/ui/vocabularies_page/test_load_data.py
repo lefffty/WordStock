@@ -22,8 +22,4 @@ def test_vocabulary_card_contains_valid_data(dictionaries_page):
         - Параграф содержит правильное количество слов (0).
     """
     list_page = VocabularyListPage(dictionaries_page)
-    list_page.check_nth_card_data(
-        0,
-        "test vocabulary",
-        " Слов: 0"
-    )
+    list_page.check_nth_card_data(0, "test vocabulary", " Слов: 0")

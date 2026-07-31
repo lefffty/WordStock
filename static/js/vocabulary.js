@@ -65,10 +65,10 @@ async function loadVocabularies() {
       <div class="header-with-button">
         <h1 id="vocabularies-header"><i class="fas fa-book"></i> Мои словари</h1>
         <div class="header-actions">
-          <button class="add-button" onclick="showAddVocabularyForm()" title="Создать новый словарь">
+          <button id="add-btn" class="add-button" onclick="showAddVocabularyForm()" title="Создать новый словарь">
             <i class="fas fa-plus"></i>
           </button>
-          <button class="load-button" onclick="document.getElementById('load-vocabulary-input').click()" title="Загрузить словарь из JSON">
+          <button id="load-btn" class="load-button" onclick="document.getElementById('load-vocabulary-input').click()" title="Загрузить словарь из JSON">
             <i class="fas fa-file-import"></i>
           </button>
           <input type="file" id="load-vocabulary-input" accept=".json" style="display: none;" onchange="handleLoadVocabularyFile(this)" />
