@@ -77,7 +77,7 @@ async function loadVocabularies() {
     `;
 
     if (vocabularies.length === 0) {
-      html += `<p>У вас пока нет словарей. Создайте первый!</p>`;
+      html += `<p id="empty-list-message">У вас пока нет словарей. Создайте первый!</p>`;
     } else {
       html += `<div class="vocabulary-grid">`;
       vocabularies.forEach(v => {
