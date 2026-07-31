@@ -1,106 +1,102 @@
-from playwright.sync_api import expect
+from tests.ui.pages.dictation import DictationPage
 
 
-def test_header_and_help_text_are_displayed(vocabulary_with_entries_dictation_page):
-    """
-    Проверяет, что на странице диктанта отображаются заголовок и вспомогательный текст.
+class TestDictationPageUIElements:
+    def test_header_and_help_text_are_displayed(
+        self, vocabulary_with_entries_dictation_page
+    ):
+        """
+        Проверяет, что на странице диктанта отображаются заголовок и вспомогательный текст.
 
-    Предусловия:
-        - Открыта страница диктанта для словаря с записями (фикстура vocabulary_with_entries_dictation_page).
-        - Заголовок и параграф присутствуют в DOM.
+        Предусловия:
+            - Открыта страница диктанта для словаря с записями (фикстура vocabulary_with_entries_dictation_page).
+            - Заголовок и параграф присутствуют в DOM.
 
-    Действие:
-        - Поиск элемента h3 (заголовок "Диктант").
-        - Поиск второго параграфа (текст "Введите перевод для каждого слова:").
-        - Проверка их текстового содержимого.
+        Действие:
+            - Поиск элемента h3 (заголовок "Диктант").
+            - Поиск второго параграфа (текст "Введите перевод для каждого слова:").
+            - Проверка их текстового содержимого.
 
-    Ожидаемый результат:
-        - Заголовок содержит "Диктант".
-        - Второй параграф содержит "Введите перевод для каждого слова:".
-    """
-    header = vocabulary_with_entries_dictation_page.locator("h3")
-    expect(header).to_have_text("Диктант (Слово → Перевод)")
+        Ожидаемый результат:
+            - Заголовок содержит "Диктант".
+            - Второй параграф содержит "Введите перевод для каждого слова:".
+        """
+        dictation_page = DictationPage(vocabulary_with_entries_dictation_page)
+        dictation_page.check_header_text("Диктант (Слово → Перевод)")
+        dictation_page.check_help_text("Введите перевод для каждого слова:")
 
-    paragraph = vocabulary_with_entries_dictation_page.locator("p")
-    expect(paragraph.nth(1)).to_have_text("Введите перевод для каждого слова:")
+    def test_number_of_input_fields_is_correct(
+        self, vocabulary_with_entries_dictation_page
+    ):
+        """
+        Проверяет, что количество полей ввода соответствует количеству слов в словаре.
 
+        Предусловия:
+            - Открыта страница диктанта для словаря с одной записью.
+            - В таблице присутствуют строки с классом .dictation-row.
 
-def test_number_of_input_fields_is_correct(vocabulary_with_entries_dictation_page):
-    """
-    Проверяет, что количество полей ввода соответствует количеству слов в словаре.
+        Действие:
+            - Подсчёт строк с классом .dictation-row.
 
-    Предусловия:
-        - Открыта страница диктанта для словаря с одной записью.
-        - В таблице присутствуют строки с классом .dictation-row.
+        Ожидаемый результат:
+            - Количество строк равно 1 (соответствует количеству слов в фикстуре).
+        """
+        dictation_page = DictationPage(vocabulary_with_entries_dictation_page)
+        dictation_page.check_number_of_input_fields(1)
 
-    Действие:
-        - Подсчёт строк с классом .dictation-row.
+    def test_submit_dictation_button_is_displayed(
+        self, vocabulary_with_entries_dictation_page
+    ):
+        """
+        Проверяет, что кнопка отправки диктанта отображается на странице.
 
-    Ожидаемый результат:
-        - Количество строк равно 1 (соответствует количеству слов в фикстуре).
-    """
-    rows = vocabulary_with_entries_dictation_page.locator(".dictation-row")
-    expect(rows).to_have_count(1)
+        Предусловия:
+            - Открыта страница диктанта.
+            - Кнопка с id="btn-submit" присутствует в DOM.
 
+        Действие:
+            - Поиск кнопки #btn-submit.
+            - Проверка её видимости.
 
-def test_submit_dictation_button_is_displayed(vocabulary_with_entries_dictation_page):
-    """
-    Проверяет, что кнопка отправки диктанта отображается на странице.
+        Ожидаемый результат:
+            - Кнопка видима на странице.
+        """
+        dictation_page = DictationPage(vocabulary_with_entries_dictation_page)
+        dictation_page.check_submit_btn_is_visible()
 
-    Предусловия:
-        - Открыта страница диктанта.
-        - Кнопка с id="btn-submit" присутствует в DOM.
+    def test_table_header_is_correct(self, vocabulary_with_entries_dictation_page):
+        """
+        Проверяет, что заголовки столбцов таблицы диктанта соответствуют ожидаемым.
 
-    Действие:
-        - Поиск кнопки #btn-submit.
-        - Проверка её видимости.
+        Предусловия:
+            - Открыта страница диктанта.
+            - В DOM присутствует строка заголовка с id="dictation-entries-header-row".
 
-    Ожидаемый результат:
-        - Кнопка видима на странице.
-    """
-    submit_btn = vocabulary_with_entries_dictation_page.locator("#btn-submit")
-    expect(submit_btn).to_be_visible()
+        Действие:
+            - Поиск всех элементов <th> внутри строки заголовка.
+            - Проверка текста первого и второго заголовков.
 
+        Ожидаемый результат:
+            - Первый заголовок равен "Слово".
+            - Второй заголовок равен "Ваш ответ".
+        """
+        dictation_page = DictationPage(vocabulary_with_entries_dictation_page)
+        dictation_page.check_table_header_data_is_correct("Слово", "Ваш ответ")
 
-def test_table_header_is_correct(vocabulary_with_entries_dictation_page):
-    """
-    Проверяет, что заголовки столбцов таблицы диктанта соответствуют ожидаемым.
+    def test_back_button_is_displayed(self, vocabulary_with_entries_dictation_page):
+        """
+        Проверяет, что кнопка возврата на страницу словаря отображается на странице диктанта.
 
-    Предусловия:
-        - Открыта страница диктанта.
-        - В DOM присутствует строка заголовка с id="dictation-entries-header-row".
+        Предусловия:
+            - Открыта страница диктанта.
+            - Кнопка с id="back-btn" присутствует в DOM.
 
-    Действие:
-        - Поиск всех элементов <th> внутри строки заголовка.
-        - Проверка текста первого и второго заголовков.
+        Действие:
+            - Поиск кнопки #back-btn.
+            - Проверка её видимости.
 
-    Ожидаемый результат:
-        - Первый заголовок равен "Слово".
-        - Второй заголовок равен "Ваш ответ".
-    """
-    row = vocabulary_with_entries_dictation_page.locator(
-        "#dictation-entries-header-row"
-    )
-    headers = row.locator("th")
-
-    expect(headers.nth(0)).to_have_text("Слово")
-    expect(headers.nth(1)).to_have_text("Ваш ответ")
-
-
-def test_back_button_is_displayed(vocabulary_with_entries_dictation_page):
-    """
-    Проверяет, что кнопка возврата на страницу словаря отображается на странице диктанта.
-
-    Предусловия:
-        - Открыта страница диктанта.
-        - Кнопка с id="back-btn" присутствует в DOM.
-
-    Действие:
-        - Поиск кнопки #back-btn.
-        - Проверка её видимости.
-
-    Ожидаемый результат:
-        - Кнопка возврата видима на странице.
-    """
-    back_btn = vocabulary_with_entries_dictation_page.locator("#back-btn")
-    expect(back_btn).to_be_visible()
+        Ожидаемый результат:
+            - Кнопка возврата видима на странице.
+        """
+        dictation_page = DictationPage(vocabulary_with_entries_dictation_page)
+        dictation_page.check_back_btn_is_visible()

@@ -12,8 +12,11 @@ class DictationPage:
 
     def __init__(self, page: Page):
         self._page = page
+        self._header = page.locator("h3")
+        self._paragraphs = page.locator("p")
         self._back_btn = page.locator("#back-btn")
         self._submit_btn = page.locator("#btn-submit")
+        self._entries_headers = page.locator("#dictation-entries-header-row th")
         self._input_field = page.locator(".dictation-input")
 
     def go_back(self):
@@ -84,3 +87,98 @@ class DictationPage:
             state="visible",
         )
         expect(self._input_field.nth(index)).to_be_empty()
+
+    def check_submit_btn_is_visible(self):
+        """
+        Проверяет, что кнопка отправки диктанта (#btn-submit) видима на странице.
+
+        Предусловия:
+            - Страница диктанта загружена.
+            - Кнопка отправки присутствует в DOM.
+
+        Ожидаемый результат:
+            - Кнопка отправки видима.
+        """
+        expect(self._submit_btn).to_be_visible()
+
+    def check_back_btn_is_visible(self):
+        """
+        Проверяет, что кнопка возврата (#back-btn) видима на странице.
+
+        Предусловия:
+            - Страница диктанта загружена.
+            - Кнопка возврата присутствует в DOM.
+
+        Ожидаемый результат:
+            - Кнопка возврата видима.
+        """
+        expect(self._back_btn).to_be_visible()
+
+    def check_header_text(self, text: str):
+        """
+        Проверяет, что заголовок страницы диктанта (h3) содержит ожидаемый текст.
+
+        Аргументы:
+            text (str): Ожидаемый текст заголовка.
+
+        Предусловия:
+            - Страница диктанта загружена.
+            - Заголовок присутствует в DOM.
+
+        Ожидаемый результат:
+            - Текст заголовка соответствует переданному.
+        """
+        expect(self._header).to_have_text(text)
+
+    def check_help_text(self, text: str):
+        """
+        Проверяет, что вспомогательный текст страницы диктанта содержит ожидаемый текст.
+
+        Аргументы:
+            text (str): Ожидаемый текст вспомогательной надписи.
+
+        Предусловия:
+            - Страница диктанта загружена.
+            - Вспомогательный текст присутствует в DOM.
+
+        Ожидаемый результат:
+            - Текст соответствует переданному.
+        """
+        expect(self._paragraphs.nth(1)).to_have_text(text)
+
+    def check_number_of_input_fields(self, count: int):
+        """
+        Проверяет, что количество полей ввода (.dictation-input) соответствует ожидаемому числу.
+
+        Аргументы:
+            count (int): Ожидаемое количество полей ввода.
+
+        Предусловия:
+            - Страница диктанта загружена.
+            - Поля ввода присутствуют в DOM.
+
+        Ожидаемый результат:
+            - Количество полей ввода равно переданному значению.
+        """
+        expect(self._input_field).to_have_count(count)
+
+    def check_table_header_data_is_correct(
+        self, first_column_text: str, second_column_text: str
+    ):
+        """
+        Проверяет, что заголовки столбцов таблицы диктанта содержат ожидаемые тексты.
+
+        Аргументы:
+            first_column_text (str): Ожидаемый текст первого заголовка (например, "Слово").
+            second_column_text (str): Ожидаемый текст второго заголовка (например, "Ваш ответ").
+
+        Предусловия:
+            - Страница диктанта загружена.
+            - Заголовки столбцов присутствуют в DOM.
+
+        Ожидаемый результат:
+            - Текст первого заголовка соответствует first_column_text.
+            - Текст второго заголовка соответствует second_column_text.
+        """
+        expect(self._entries_headers.nth(0)).to_have_text(first_column_text)
+        expect(self._entries_headers.nth(1)).to_have_text(second_column_text)
