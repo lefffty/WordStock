@@ -31,7 +31,7 @@ def browser_page():
 
 
 @pytest.fixture
-def home_page_fixture(browser_page):
+def home_page_fixture(test_server, browser_page):
     home_page = browser_page
     home_page.goto(settings.base_url)
     yield home_page
@@ -111,7 +111,7 @@ def empty_dictionaries_page(test_server, browser_page):
     page = browser_page
 
     page.goto(settings.base_url)
-    
+
     menu_toggle = page.locator(".menu-toggle")
     sidebar = page.locator(".sidebar")
     dict_menu = page.locator("[data-page='dictionaries']")
