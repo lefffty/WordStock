@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 
 from contextlib import asynccontextmanager
-from time import time, sleep
+from time import time
 
 from src.api.v1.endpoints import vocabulary, entries, translations, words, dictation
 
@@ -65,8 +65,6 @@ def run():
 if __name__ == "__main__":
     server_thread = threading.Thread(target=run, daemon=True)
     server_thread.start()
-
-    sleep(2)
 
     webview.create_window(
         "WordStock",
