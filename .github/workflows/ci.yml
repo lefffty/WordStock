@@ -25,7 +25,7 @@ jobs:
       - name: Install tox, tox-uv and all dependencies
         run: |
           uv venv
-          source .venv/Scripts/activate
+          source .venv/bin/activate
           uv pip install tox tox-uv
 
       - name: Run tox
