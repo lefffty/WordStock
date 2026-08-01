@@ -19,6 +19,8 @@ jobs:
         run: |
           echo "DATABASE_URI={{ secrets.DATABASE_URI }}" > .env
           echo "EXPORT_DIR={{ secrets.EXPORT_DIR }}" >> .env
+          echo "IP={{ secrets.IP }} >> .env" 
+          echo "PORT={{ secerts.PORT }} >> .env"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v3
