@@ -1,8 +1,8 @@
 from playwright.sync_api import Page, expect
 
-from tests.ui.forms.create_vocabulary import VocabularyCreateForm
-from tests.ui.windows.vocabulary import VocabularyLoadWindow
-from tests.ui.pages.home import HomePage
+from tests.ui.components.forms.create_vocabulary import VocabularyCreateForm
+from tests.ui.components.windows.vocabulary import VocabularyLoadWindow
+from tests.ui.components.pages.home import HomePage
 
 
 class VocabularyListPage:

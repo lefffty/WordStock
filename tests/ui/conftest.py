@@ -7,49 +7,17 @@ import re
 from playwright.sync_api import sync_playwright, expect
 
 from src.models.dictation import DictationDirection
+from src.core.settings import settings
 
 
-@pytest.fixture
-def home_page_fixture(test_server):
+@pytest.fixture(scope="function")
+def browser_page():
+    headless = (
+        os.getenv("HEADLESS", "true" if os.getenv("CI") else "false").lower() == "true"
+    )
     with sync_playwright() as p:
         browser = p.chromium.launch(
-            headless=False,
-            args=[
-                "--window-position=0,0",
-                "--start-maximized",
-            ],
-        )
-
-        page = browser.new_page()
-        page.goto("http://127.0.0.1:8000/")
-
-        yield page
-
-        browser.close()
-
-
-@pytest.fixture
-def dictionaries_page(test_server):
-    """
-    Фикстура, открывающая страницу со списком словарей.
-    Перед открытием страницы создаётся тестовый словарь через API,
-    чтобы на странице была хотя бы одна карточка.
-
-    Шаги:
-        1. Запуск браузера Chromium с развёрнутым окном.
-        2. Открытие главной страницы приложения.
-        3. Создание тестового словаря через API (POST /vocabulary).
-        4. Повторный переход на главную страницу.
-        5. Открытие бокового меню и переход на страницу "Список словарей".
-        6. Возврат объекта page для использования в тестах.
-        7. Закрытие браузера после завершения теста.
-
-    Возвращает:
-        Page: объект страницы Playwright, готовый к использованию.
-    """
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=False,
+            headless=headless,
             args=[
                 "--window-position=0,0",
                 "--start-maximized",
@@ -57,102 +25,105 @@ def dictionaries_page(test_server):
         )
         page = browser.new_page()
 
-        response = page.request.post(
-            "http://127.0.0.1:8000/vocabulary",
-            data={
-                "name": "test vocabulary",
-            },
-        )
-        assert response.ok, f"Не удалось создать словарь без записей: {response.text()}"
-
-        response = page.request.post(
-            "http://127.0.0.1:8000/vocabulary",
-            data={
-                "name": "test vocabulary name",
-            },
-        )
-        assert response.ok, "Не удалось создать словарь с записями"
-        vocabulary_id = response.json().get("vocabulary_id")
-
-        response = page.request.post(
-            "http://127.0.0.1:8000/words", data={"text": "word"}
-        )
-        assert response.ok, "Не удалось создать слово"
-        word_id = response.json().get("word_id")
-
-        response = page.request.post(
-            "http://127.0.0.1:8000/translations", data={"text": "слово"}
-        )
-        assert response.ok, "Не удалось создать перевод"
-        translation_id = response.json().get("translation_id")
-
-        response = page.request.post(
-            "http://127.0.0.1:8000/entries",
-            data={
-                "vocabulary_id": vocabulary_id,
-                "word_id": word_id,
-                "translation_id": translation_id,
-            },
-        )
-        assert response.ok, "Не удалось создать запись в словаре"
-
-        response = page.request.post(
-            "http://127.0.0.1:8000/dictation",
-            data={
-                "vocabulary_id": vocabulary_id,
-                "n_correct": 1,
-                "direction": DictationDirection.WORD_TO_TRANSLATION.value,
-            },
-        )
-        assert (
-            response.ok
-        ), "Не удалось записать результаты диктанта по заданному словарю"
-
-        page.goto("http://127.0.0.1:8000/")
-
-        menu_toggle = page.locator(".menu-toggle")
-        sidebar = page.locator(".sidebar")
-        dict_menu = page.locator("[data-page='dictionaries']")
-
-        menu_toggle.click(force=True)
-
-        expect(sidebar).to_have_class(re.compile(r"\bopen\b"), timeout=5000)
-
-        dict_menu.scroll_into_view_if_needed()
-        dict_menu.click(force=True)
-
         yield page
 
         browser.close()
 
 
 @pytest.fixture
-def empty_dictionaries_page(test_server):
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=False,
-            args=[
-                "--window-position=0,0",
-                "--start-maximized",
-            ],
-        )
-        page = browser.new_page()
-        page.goto("http://127.0.0.1:8000/")
+def home_page_fixture(browser_page):
+    home_page = browser_page
+    home_page.goto(settings.base_url)
+    yield home_page
 
-        menu_toggle = page.locator(".menu-toggle")
-        sidebar = page.locator(".sidebar")
-        dict_menu = page.locator("[data-page='dictionaries']")
 
-        menu_toggle.click(force=True)
+@pytest.fixture
+def dictionaries_page(test_server, browser_page):
+    page = browser_page
 
-        expect(sidebar).to_have_class(re.compile(r"\bopen\b"), timeout=5000)
+    response = page.request.post(
+        "{}/vocabulary".format(settings.base_url),
+        data={
+            "name": "test vocabulary",
+        },
+    )
+    assert response.ok, f"Не удалось создать словарь без записей: {response.text()}"
 
-        dict_menu.scroll_into_view_if_needed()
-        dict_menu.click(force=True)
+    response = page.request.post(
+        "{}/vocabulary".format(settings.base_url),
+        data={
+            "name": "test vocabulary name",
+        },
+    )
+    assert response.ok, "Не удалось создать словарь с записями"
+    vocabulary_id = response.json().get("vocabulary_id")
 
-        yield page
+    response = page.request.post(
+        "{}/words".format(settings.base_url), data={"text": "word"}
+    )
+    assert response.ok, "Не удалось создать слово"
+    word_id = response.json().get("word_id")
 
-        browser.close()
+    response = page.request.post(
+        "{}/translations".format(settings.base_url), data={"text": "слово"}
+    )
+    assert response.ok, "Не удалось создать перевод"
+    translation_id = response.json().get("translation_id")
+
+    response = page.request.post(
+        "{}/entries".format(settings.base_url),
+        data={
+            "vocabulary_id": vocabulary_id,
+            "word_id": word_id,
+            "translation_id": translation_id,
+        },
+    )
+    assert response.ok, "Не удалось создать запись в словаре"
+
+    response = page.request.post(
+        "{}/dictation".format(settings.base_url),
+        data={
+            "vocabulary_id": vocabulary_id,
+            "n_correct": 1,
+            "direction": DictationDirection.WORD_TO_TRANSLATION.value,
+        },
+    )
+    assert response.ok, "Не удалось записать результаты диктанта по заданному словарю"
+
+    page.goto(settings.base_url)
+
+    menu_toggle = page.locator(".menu-toggle")
+    sidebar = page.locator(".sidebar")
+    dict_menu = page.locator("[data-page='dictionaries']")
+
+    menu_toggle.click(force=True)
+
+    expect(sidebar).to_have_class(re.compile(r"\bopen\b"), timeout=5000)
+
+    dict_menu.scroll_into_view_if_needed()
+    dict_menu.click(force=True)
+
+    yield page
+
+
+@pytest.fixture
+def empty_dictionaries_page(test_server, browser_page):
+    page = browser_page
+
+    page.goto(settings.base_url)
+    
+    menu_toggle = page.locator(".menu-toggle")
+    sidebar = page.locator(".sidebar")
+    dict_menu = page.locator("[data-page='dictionaries']")
+
+    menu_toggle.click(force=True)
+
+    expect(sidebar).to_have_class(re.compile(r"\bopen\b"), timeout=5000)
+
+    dict_menu.scroll_into_view_if_needed()
+    dict_menu.click(force=True)
+
+    yield page
 
 
 @pytest.fixture

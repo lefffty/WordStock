@@ -1,4 +1,4 @@
-from tests.ui.pages.dictation import DictationPage
+from tests.ui.components.pages.dictation import DictationPage
 
 
 class TestDictationPageUserInteraction:

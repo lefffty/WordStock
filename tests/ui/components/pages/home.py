@@ -50,6 +50,6 @@ class HomePage:
     def go_to_dictionaries(self):
         self._dict_menu.scroll_into_view_if_needed()
         self._dict_menu.click(force=True)
-        from tests.ui.pages.vocabulary_list import VocabularyListPage
+        from tests.ui.components.pages.vocabulary_list import VocabularyListPage
 
         return VocabularyListPage(self._page)

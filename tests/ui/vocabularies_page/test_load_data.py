@@ -1,4 +1,4 @@
-from tests.ui.pages.vocabulary_list import VocabularyListPage
+from tests.ui.components.pages.vocabulary_list import VocabularyListPage
 
 
 def test_vocabulary_card_contains_valid_data(dictionaries_page):

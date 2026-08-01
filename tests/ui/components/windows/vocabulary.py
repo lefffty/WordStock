@@ -10,7 +10,7 @@ class VocabularyLoadWindow:
 
     def confirm(self):
         self._confirm_btn.click(force=True)
-        from tests.ui.pages.vocabulary_list import VocabularyListPage
+        from tests.ui.components.pages.vocabulary_list import VocabularyListPage
 
         return VocabularyListPage(self._page)
 
@@ -38,7 +38,7 @@ class VocabularyImportWindow:
 
     def confirm(self):
         self._confirm_btn.click()
-        from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+        from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
         return VocabularyDetailPage(self._page)
 
@@ -56,13 +56,13 @@ class VocabularyDeleteWindow:
 
     def confirm(self):
         self._confirm_btn.click(force=True)
-        from tests.ui.pages.vocabulary_list import VocabularyListPage
+        from tests.ui.components.pages.vocabulary_list import VocabularyListPage
 
         return VocabularyListPage(self._page)
 
     def cancel(self):
         self._cancel_btn.click(force=True)
-        from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+        from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
         return VocabularyDetailPage(self._page)
 
@@ -81,13 +81,13 @@ class VocabularyEntryDeleteWindow:
 
     def confirm(self):
         self._confirm_btn.click(force=True)
-        from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+        from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
         return VocabularyDetailPage(self._page)
 
     def cancel(self):
         self._cancel_btn.click(force=True)
-        from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+        from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
         return VocabularyDetailPage(self._page)
 
@@ -124,13 +124,13 @@ class VocabularyEntryAddWindow:
 
     def cancel(self):
         self._cancel_btn.click(force=True)
-        from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+        from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
         return VocabularyDetailPage(self._page)
 
     def confirm(self):
         self._save_btn.click(force=True)
-        from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+        from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
         return VocabularyDetailPage(self._page)
 

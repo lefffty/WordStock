@@ -1,4 +1,4 @@
-from tests.ui.pages.vocabulary_list import VocabularyListPage
+from tests.ui.components.pages.vocabulary_list import VocabularyListPage
 
 
 class TestVocabularyListUserInteraction:
@@ -10,7 +10,7 @@ class TestVocabularyListUserInteraction:
         В данном тесте мы проверяем, что карточка содержит правильное имя и количество слов.
         """
         list_page = VocabularyListPage(dictionaries_page)
-        list_page.check_cards_count(1)
+        list_page.check_cards_count(2)
         list_page.check_nth_card_data(0, "test vocabulary", "Слов: 0")
 
     def test_create_vocabulary_form_is_opened_when_clicking_on_create_new_vocabulary_button(
@@ -117,7 +117,7 @@ class TestVocabularyListUserInteraction:
 
         create_form = list_page.add_vocabulary()
         create_form.check_form_is_visible()
-        create_form.fill("test vocabulary name")
+        create_form.fill("test_vocabulary_name")
         list_page = create_form.submit()
 
         list_page.check_cards_count(cards_count_before + 1)

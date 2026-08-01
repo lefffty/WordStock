@@ -1,8 +1,8 @@
 from playwright.sync_api import Page, expect
 
-from tests.ui.pages.vocabulary_list import VocabularyListPage
-from tests.ui.windows.direction import DirectionModal
-from tests.ui.windows.vocabulary import (
+from tests.ui.components.pages.vocabulary_list import VocabularyListPage
+from tests.ui.components.windows.direction import DirectionModal
+from tests.ui.components.windows.vocabulary import (
     VocabularyDeleteWindow,
     VocabularyEntryDeleteWindow,
     VocabularyEntryAddWindow,

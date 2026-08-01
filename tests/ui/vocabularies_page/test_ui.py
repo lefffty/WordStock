@@ -1,4 +1,4 @@
-from tests.ui.pages.vocabulary_list import VocabularyListPage
+from tests.ui.components.pages.vocabulary_list import VocabularyListPage
 
 
 class TestVocabulariesListPageUIElements:

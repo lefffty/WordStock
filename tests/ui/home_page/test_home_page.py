@@ -1,4 +1,4 @@
-from tests.ui.pages.home import HomePage
+from tests.ui.components.pages.home import HomePage
 
 
 class TestHomePage:

@@ -1,4 +1,4 @@
-from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
 
 class TestVocabularyDetailPageInformation:

@@ -59,9 +59,9 @@ def test_server():
             "uvicorn",
             "main:app",
             "--host",
-            "127.0.0.1",
+            settings.IP,
             "--port",
-            "8000",
+            settings.PORT,
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -69,7 +69,7 @@ def test_server():
 
     for _ in range(30):
         try:
-            response = requests.get("http://127.0.0.1:8000/")
+            response = requests.get(settings.base_url)
             if response.status_code == 200:
                 break
         except requests.ConnectionError:

@@ -6,7 +6,7 @@ from src.core.constants import (
     TRANSLATION_TEXT_MAX_LENGTH,
 )
 
-from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
 
 class TestVocabularyDetailPageUserInteraction:

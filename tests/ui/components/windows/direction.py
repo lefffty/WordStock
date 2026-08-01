@@ -34,7 +34,7 @@ class DirectionModal:
         Возвращает:
             DictationPage: Объект страницы диктанта.
         """
-        from tests.ui.pages.dictation import DictationPage
+        from tests.ui.components.pages.dictation import DictationPage
 
         self._confirm_btn.click(force=True)
         self._modal_window.wait_for(timeout=15000, state="hidden")

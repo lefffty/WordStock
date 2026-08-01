@@ -1,6 +1,6 @@
 from playwright.sync_api import Page, expect
 
-from tests.ui.windows.dictation import DictationResultsModal
+from tests.ui.components.windows.dictation import DictationResultsModal
 
 
 class DictationPage:
@@ -33,7 +33,7 @@ class DictationPage:
             - Происходит переход на страницу VocabularyDetailPage,
               которая возвращается как объект для дальнейших действий.
         """
-        from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
+        from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
 
         expect(self._back_btn).to_be_visible()
         self._back_btn.click(force=True)
