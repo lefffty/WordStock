@@ -46,7 +46,7 @@ class TestHomePage:
         home_page.open_sidebar()
         home_page.check_sidebar_is_opened()
         home_page.check_overlay_is_active()
-        home_page.close_sidebar_by_clicking_on_overlay(500, 200)
+        home_page.close_sidebar_by_clicking_on_overlay()
         home_page.check_sidebar_is_not_opened()
         home_page.check_overlay_is_not_active()
 
