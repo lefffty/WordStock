@@ -2,6 +2,7 @@ from playwright.sync_api import Page, expect
 
 from tests.ui.forms.create_vocabulary import VocabularyCreateForm
 from tests.ui.windows.vocabulary import VocabularyLoadWindow
+from tests.ui.pages.home import HomePage
 
 
 class VocabularyListPage:
@@ -21,6 +22,8 @@ class VocabularyListPage:
         self._load_btn = page.locator("#load-btn")
         self._vocabularies_cards = page.locator(".vocabulary-card")
         self._empty_message = page.locator("#empty-list-message")
+        self._menu_toggle = page.locator(".menu-toggle")
+        self._home_menu = page.locator('[data-page="home"]')
 
     def check_header_text(self, text: str):
         """
@@ -149,3 +152,12 @@ class VocabularyListPage:
         self._add_btn.scroll_into_view_if_needed()
         self._add_btn.click(force=True)
         return VocabularyCreateForm(self._page)
+
+    def go_to_home_page(self):
+        self._menu_toggle.scroll_into_view_if_needed()
+        self._menu_toggle.click(force=True)
+        self._menu_toggle.wait_for(timeout=5000)
+        self._home_menu.scroll_into_view_if_needed()
+        self._home_menu.wait_for(timeout=10000, state="visible")
+        self._home_menu.click(force=True)
+        return HomePage(self._page)

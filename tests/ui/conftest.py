@@ -10,6 +10,25 @@ from src.models.dictation import DictationDirection
 
 
 @pytest.fixture
+def home_page_fixture(test_server):
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            headless=False,
+            args=[
+                "--window-position=0,0",
+                "--start-maximized",
+            ],
+        )
+
+        page = browser.new_page()
+        page.goto("http://127.0.0.1:8000/")
+
+        yield page
+
+        browser.close()
+
+
+@pytest.fixture
 def dictionaries_page(test_server):
     """
     Фикстура, открывающая страницу со списком словарей.
@@ -183,14 +202,7 @@ def vocabulary_with_entries_dictation_page(vocabulary_with_entries_and_dictation
     yield vocabulary_with_entries_and_dictations_page
 
 
-def pytest_collection_modifyitems(config, items):
-    folder_path = os.path.dirname(__file__)
-    for item in items:
-        if str(item.fspath).startswith(folder_path):
-            item.add_marker(pytest.mark.ui)
-
-
-@pytest.fixture(scope="function")
+@pytest.fixture(scope="session")
 def dictionary_data():
     json_data = [
         {
@@ -209,3 +221,10 @@ def dictionary_data():
 
     if os.path.exists(file_path):
         os.remove(file_path)
+
+
+def pytest_collection_modifyitems(config, items):
+    folder_path = os.path.dirname(__file__)
+    for item in items:
+        if str(item.fspath).startswith(folder_path):
+            item.add_marker(pytest.mark.ui)

@@ -1,5 +1,4 @@
 from tests.ui.pages.vocabulary_list import VocabularyListPage
-from tests.ui.vocabularies_page.conftest import dictionary_data
 
 
 class TestVocabularyListUserInteraction:

@@ -148,7 +148,9 @@ class TestDictationPageUserInteraction:
         dictation_page.fill_answer(0, "слово")
         modal_window = dictation_page.submit()
         vocabulary_page = modal_window.confirm()
-        vocabulary_page.check_dictation_data(1, "2", "1", "100%", "слово -> перевод")
+        vocabulary_page.check_nth_dictation_data(
+            1, "2", "1", "100%", "слово -> перевод"
+        )
 
     def test_dictation_all_incorrect_results_are_saved(
         self,
@@ -176,7 +178,7 @@ class TestDictationPageUserInteraction:
         modal_window = dictation_page.submit()
         vocabulary_page = modal_window.confirm()
         vocabulary_page.check_dictations_count(2)
-        vocabulary_page.check_dictation_data(1, "2", "0", "0%", "слово -> перевод")
+        vocabulary_page.check_nth_dictation_data(1, "2", "0", "0%", "слово -> перевод")
 
     def test_dictation_all_empty_fields_are_saved_as_incorrect(
         self,
