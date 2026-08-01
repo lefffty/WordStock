@@ -23,7 +23,10 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install tox, tox-uv and all dependencies
-        run: uv pip install tox tox-uv
+        run: |
+          uv venv
+          source .venv/Scripts/activate
+          uv pip install tox tox-uv
 
       - name: Run tox
         run: tox -c tox.ini
