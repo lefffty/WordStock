@@ -9,6 +9,7 @@ from .constants import (
     VOCAB_NAME_MIN_LENGTH,
     VOCAB_ID_MIN_VALUE,
     DICTATION_N_CORRECT_DEFAULT,
+    DICTATION_ID_MIN_VALUE,
 )
 
 # Vocabulary errors
@@ -31,6 +32,9 @@ DICTATION_N_CORRECT_NEGATIVE_MSG = (
     f"Количество правильных ответов не должно быть меньше {DICTATION_N_CORRECT_DEFAULT}"
 )
 DICTATION_INVALID_N_CORRECT_ERROR_MSG = "Количество правильных ответов не должно превышать количество слов в словаре (сейчас: {} > {})"
+DICTATION_INVALID_ID_VALUE_ERROR_MSG = (
+    f"Идентификатор диктанта должен быть больше или равен {DICTATION_ID_MIN_VALUE}"
+)
 
 # Word errors
 WORD_TEXT_UNIQUE_ERROR_MSG = "Слово с текстом '{}' уже существует."

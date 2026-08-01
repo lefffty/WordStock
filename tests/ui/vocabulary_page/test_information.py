@@ -3,7 +3,8 @@ from tests.ui.pages.vocabulary_detail import VocabularyDetailPage
 
 class TestVocabularyDetailPageInformation:
     def test_header_with_vocabulary_name_is_displayed_on_vocabulary_detail_page(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что на странице деталей словаря отображается заголовок с его названием.
@@ -19,12 +20,14 @@ class TestVocabularyDetailPageInformation:
         Ожидаемый результат:
             - Заголовок содержит правильное имя словаря.
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_vocabulary_name("test vocabulary name")
 
-
     def test_created_at_field_is_displayed_on_vocabulary_detail_page(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что на странице деталей словаря отображается дата создания (не пустая).
@@ -40,12 +43,14 @@ class TestVocabularyDetailPageInformation:
         Ожидаемый результат:
             - Дата создания отображается и не является пустой строкой.
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_created_at_field_is_not_empty()
 
-
     def test_words_count_is_displayed_on_vocabulary_detail_page(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что на странице деталей словаря отображается количество слов (не пустое).
@@ -61,12 +66,14 @@ class TestVocabularyDetailPageInformation:
         Ожидаемый результат:
             - Количество слов отображается и не является пустой строкой.
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_words_count_is_not_empty()
 
-
     def test_entries_count_displayed_on_vocabulary_detail_page_is_valid(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что отображаемое количество слов соответствует фактическому числу записей.
@@ -82,12 +89,14 @@ class TestVocabularyDetailPageInformation:
         Ожидаемый результат:
             - Отображаемое количество слов равно 1 (соответствует созданной записи).
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_words_count_to_have_text("Количество слов: 1")
 
-
     def test_entries_rows_are_displayed_for_vocabulary_with_entries_on_vocabulary_detail_page(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что для словаря с записями в таблице отображаются строки записей.
@@ -103,12 +112,14 @@ class TestVocabularyDetailPageInformation:
         Ожидаемый результат:
             - В таблице записей есть хотя бы одна строка.
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_entries_count(1)
 
-
     def test_entries_count_empty_message_is_displayed_for_vocabulary_without_entries_on_vocabulary_detail_page(
-        self, vocabulary_without_entries_page,
+        self,
+        vocabulary_without_entries_page,
     ):
         """
         Проверяет, что для словаря без записей отображается сообщение об отсутствии слов.
@@ -131,7 +142,8 @@ class TestVocabularyDetailPageInformation:
         vocabulary_page.check_no_entries_message_text("В этом словаре нет слов.")
 
     def test_entries_table_has_correct_columns_names(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что таблица записей (entries) содержит правильные заголовки столбцов.
@@ -149,12 +161,14 @@ class TestVocabularyDetailPageInformation:
             - Второй заголовок равен "Перевод".
             - Третий заголовок равен "Действия".
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_entries_header_data()
 
-
     def test_dictations_table_has_correct_columns_names(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что таблица диктантов (dictations) содержит правильные заголовки столбцов.
@@ -173,12 +187,14 @@ class TestVocabularyDetailPageInformation:
             - Третий заголовок равен "Дата прохождения".
             - Четвёртый заголовок равен "% правильных".
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_dictations_header_data()
 
-
     def test_dictations_is_displayed_for_vocabulary_with_dictations_on_vocabulary_detail_page(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что для словаря с диктантами в таблице отображаются строки диктантов.
@@ -194,12 +210,14 @@ class TestVocabularyDetailPageInformation:
         Ожидаемый результат:
             - В таблице диктантов есть одна строка.
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_dictations_count(1)
 
-
     def test_dictations_are_empty_message_is_displayed_for_vocabulary_without_dictations_on_vocabulary_detail_page(
-        self, vocabulary_without_entries_page,
+        self,
+        vocabulary_without_entries_page,
     ):
         """
         Проверяет, что для словаря без диктантов отображается сообщение об их отсутствии.
@@ -220,9 +238,9 @@ class TestVocabularyDetailPageInformation:
             "Диктантов по этому словарю пока нет."
         )
 
-
     def test_entries_table_has_correct_rows_data_for_vocabulary_with_entries_on_vocabulary_detail_page(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что первая строка таблицы записей содержит корректные данные для словаря с записями.
@@ -240,12 +258,14 @@ class TestVocabularyDetailPageInformation:
             - Первая ячейка содержит текст "word".
             - Вторая ячейка содержит текст "слово".
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
         vocabulary_page.check_nth_entry_data(0, "word", "слово")
 
-
     def test_dictations_table_has_correct_rows_data_for_vocabulary_with_dictations_on_vocabulary_detail_page(
-        self, vocabulary_with_entries_and_dictations_page,
+        self,
+        vocabulary_with_entries_and_dictations_page,
     ):
         """
         Проверяет, что первая строка таблицы диктантов содержит корректные данные для словаря с диктантами.
@@ -264,5 +284,9 @@ class TestVocabularyDetailPageInformation:
             - Вторая ячейка содержит текст "1".
             - Четвёртая ячейка содержит текст "100%".
         """
-        vocabulary_page = VocabularyDetailPage(vocabulary_with_entries_and_dictations_page)
-        vocabulary_page.check_nth_dictation_data(0, "1", "1", "100%", "слово -> перевод")
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
+        vocabulary_page.check_nth_dictation_data(
+            0, "1", "1", "100%", "слово -> перевод"
+        )

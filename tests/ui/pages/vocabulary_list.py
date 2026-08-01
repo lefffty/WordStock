@@ -50,6 +50,9 @@ class VocabularyListPage:
         self._add_btn.scroll_into_view_if_needed()
         expect(self._add_btn).to_be_visible()
 
+    def check_header_is_visible(self):
+        expect(self._header).to_be_visible()
+
     def check_load_btn_is_visible(self):
         """
         Проверяет, что кнопка загрузки словаря из JSON-файла отображается на странице.

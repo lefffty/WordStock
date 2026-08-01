@@ -1,6 +1,13 @@
 from playwright.sync_api import Page, expect
 
+from tests.ui.pages.vocabulary_list import VocabularyListPage
 from tests.ui.windows.direction import DirectionModal
+from tests.ui.windows.vocabulary import (
+    VocabularyDeleteWindow,
+    VocabularyEntryDeleteWindow,
+    VocabularyEntryAddWindow,
+    VocabularyImportWindow,
+)
 
 
 class VocabularyDetailPage:
@@ -11,6 +18,8 @@ class VocabularyDetailPage:
 
     def __init__(self, page: Page):
         self._page = page
+        self._name_input_field = page.locator("#title-input")
+        self._name_error_message = page.locator(".error-message")
         self._vocab_name = page.locator("#vocab-name")
         self._created_at = page.locator("#vocab-created-at")
         self._words_count = page.locator("#vocab-words-count")
@@ -26,6 +35,8 @@ class VocabularyDetailPage:
         self._import_btn = page.locator("#import-btn")
         self._dictation_results = page.locator(".vocab-dictation-row")
         self._dictation_start_btn = page.locator("#dictation-btn")
+        self._translation_error = page.locator("#translation-error")
+        self._word_error = page.locator("#word-error")
 
     def check_back_btn_is_visible(self):
         self._back_btn.wait_for(timeout=15000, state="visible")
@@ -144,3 +155,63 @@ class VocabularyDetailPage:
         entry = self._entries_rows.nth(index).locator("td")
         expect(entry.nth(0)).to_have_text(word)
         expect(entry.nth(1)).to_have_text(translation)
+
+    def redirect_to_vocabulary_list(self):
+        self._back_btn.click(force=True)
+        return VocabularyListPage(self._page)
+
+    def delete_vocabulary(self):
+        self._delete_btn.click(force=True)
+        return VocabularyDeleteWindow(self._page)
+
+    def edit_vocabulary_name(self, new_name: str):
+        span = self._page.locator("#vocab-name")
+        span.click(force=True)
+        self._name_input_field.wait_for(
+            timeout=15000,
+            state="visible",
+        )
+        self._name_input_field.fill(new_name)
+        self._name_input_field.press("Enter")
+
+    def check_name_error_message_text(self, text: str):
+        self._name_error_message.wait_for(timeout=15000, state="visible")
+        expect(self._name_error_message).not_to_be_empty()
+        expect(self._name_error_message).to_have_text(text)
+
+    def delete_nth_entry(self, index: int):
+        entry = self._entries_rows.nth(index).locator("td")
+        delete_entry_btn = entry.locator(".delete-entry-btn")
+        delete_entry_btn.wait_for(timeout=15000, state="visible")
+        delete_entry_btn.click(force=True)
+        return VocabularyEntryDeleteWindow(self._page)
+
+    def add_entry(self):
+        self._add_entry_btn.click(force=True)
+        return VocabularyEntryAddWindow(self._page)
+
+    def import_vocabulary(self, file_path: str | None = None):
+        expect(self._import_btn).to_be_visible()
+        self._import_btn.scroll_into_view_if_needed()
+
+        with self._page.expect_file_chooser() as fc_info:
+            self._import_btn.click(force=True)
+
+        if file_path:
+            file_chooser = fc_info.value
+            file_chooser.set_files(file_path)
+            return VocabularyImportWindow(self._page)
+        return None
+
+    @property
+    def vocabulary_name(self):
+        return self._vocab_name.text_content()
+
+    def get_entries_count(self):
+        return self._entries_rows.count()
+
+    def check_word_error_text(self, text: str):
+        expect(self._word_error).to_have_text(text)
+
+    def check_translation_error_text(self, text: str):
+        expect(self._translation_error).to_have_text(text)

@@ -26,10 +26,15 @@ class VocabularyCreate(BaseModel):
 
 
 class VocabularyRename(BaseModel):
-    name: str = Field(
-        min_length=VOCAB_NAME_MIN_LENGTH,
-        max_length=VOCAB_NAME_MAX_LENGTH,
-    )
+    name: str
+
+    @field_validator("name")
+    def validate_name(cls, v: str):
+        if len(v) < VOCAB_NAME_MIN_LENGTH:
+            raise ValueError(VOCAB_MIN_LENGTH_ERROR_MSG)
+        if len(v) > VOCAB_NAME_MAX_LENGTH:
+            raise ValueError(VOCAB_MAX_LENGTH_ERROR_MSG)
+        return v
 
 
 class VocabularyInitial(BaseModel):
@@ -40,7 +45,7 @@ class VocabularyInitial(BaseModel):
 class VocabularyList(BaseModel):
     vocabulary_id: int
     name: str
-    words_count: int = Field(ge=0)
+    words_count: int
     created_at: datetime
 
 

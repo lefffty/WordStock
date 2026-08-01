@@ -61,24 +61,3 @@ def dictionaries_page(test_server):
         yield page
 
         browser.close()
-
-
-@pytest.fixture(scope="function")
-def dictionary_data():
-    json_data = [
-        {
-            "word": "test_word",
-            "translation": "test_translation",
-        }
-    ]
-
-    fd, file_path = tempfile.mkstemp(suffix=".json")
-
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(json_data, f, ensure_ascii=False, indent=4)
-        f.flush()
-
-    yield file_path
-
-    if os.path.exists(file_path):
-        os.remove(file_path)
