@@ -113,7 +113,6 @@ class VocabularyDetailPage:
         Аргументы:
             count (int): Ожидаемое количество записей.
         """
-        self._dictation_results.wait_for(timeout=5000)
         expect(self._dictation_results).to_have_count(count)
 
     def start_dictation(self):
