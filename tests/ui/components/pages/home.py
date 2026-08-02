@@ -37,10 +37,12 @@ class HomePage:
         self._menu_toggle.click(force=True)
 
     def close_sidebar_by_clicking_on_overlay(self):
-        self._overlay.click(force=True)
-        self._page.wait_for_timeout(
-            timeout=300
-        )
+        box = self._overlay.bounding_box()
+        if box:
+            x = box["x"] + box["width"] / 2
+            y = box["y"] + box["height"] / 2
+            self._page.mouse.click(x, y)
+            self._page.wait_for_timeout(timeout=300)
 
     def close_sidebar_by_button(self):
         self._close_btn.scroll_into_view_if_needed()
