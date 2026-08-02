@@ -309,11 +309,10 @@ class TestVocabularyDetailPageUserInteraction:
         vocabulary_page = VocabularyDetailPage(
             vocabulary_with_entries_and_dictations_page
         )
-        entries_before = vocabulary_page.get_entries_count()
         modal_window = vocabulary_page.add_entry()
         modal_window.fill("Some word", "Какое-то слово")
         vocabulary_page = modal_window.confirm()
-        vocabulary_page.check_entries_count(entries_before + 1)
+        vocabulary_page.check_entries_count(2)
 
     @pytest.mark.parametrize(
         argnames=[
