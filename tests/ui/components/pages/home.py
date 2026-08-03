@@ -42,7 +42,7 @@ class HomePage:
             x = box["x"] + box["width"] / 2
             y = box["y"] + box["height"] / 2
             self._page.mouse.click(x, y)
-            self._page.wait_for_timeout(timeout=300)
+            self._page.wait_for_timeout(timeout=1000)
 
     def close_sidebar_by_button(self):
         self._close_btn.scroll_into_view_if_needed()
