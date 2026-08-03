@@ -7,6 +7,7 @@ from tests.ui.components.windows.vocabulary import (
     VocabularyEntryDeleteWindow,
     VocabularyEntryAddWindow,
     VocabularyImportWindow,
+    VocabularyExportWindow,
 )
 
 
@@ -33,6 +34,7 @@ class VocabularyDetailPage:
         self._add_entry_btn = page.locator("#add-entry-btn")
         self._dictation_btn = page.locator("#dictation-btn")
         self._import_btn = page.locator("#import-btn")
+        self._export_btn = page.locator("#export-btn")
         self._dictation_results = page.locator(".vocab-dictation-row")
         self._dictation_start_btn = page.locator("#dictation-btn")
         self._translation_error = page.locator("#translation-error")
@@ -69,6 +71,11 @@ class VocabularyDetailPage:
         self._import_btn.scroll_into_view_if_needed()
         expect(self._import_btn).to_be_visible()
 
+    def check_export_btn_is_visible(self):
+        self._export_btn.wait_for(timeout=15000, state="visible")
+        self._export_btn.scroll_into_view_if_needed()
+        expect(self._export_btn).to_be_visible()
+
     def check_words_count_is_not_empty(self):
         expect(self._words_count).not_to_be_empty()
 
@@ -83,6 +90,15 @@ class VocabularyDetailPage:
 
     def check_no_dictations_message_text(self, text: str):
         expect(self._no_dictations_message).to_have_text(text)
+
+    def get_entries_count(self):
+        return self._entries_rows.count()
+
+    def check_word_error_text(self, text: str):
+        expect(self._word_error).to_have_text(text)
+
+    def check_translation_error_text(self, text: str):
+        expect(self._translation_error).to_have_text(text)
 
     def check_entries_header_data(self):
         expect(self._entries_header.nth(0)).to_have_text("Слово")
@@ -179,6 +195,10 @@ class VocabularyDetailPage:
         expect(self._name_error_message).not_to_be_empty()
         expect(self._name_error_message).to_have_text(text)
 
+    def export_vocabulary(self):
+        self._export_btn.click(force=True)
+        return VocabularyExportWindow(self._page)
+
     def delete_nth_entry(self, index: int):
         entry = self._entries_rows.nth(index).locator("td")
         delete_entry_btn = entry.locator(".delete-entry-btn")
@@ -206,12 +226,3 @@ class VocabularyDetailPage:
     @property
     def vocabulary_name(self):
         return self._vocab_name.text_content()
-
-    def get_entries_count(self):
-        return self._entries_rows.count()
-
-    def check_word_error_text(self, text: str):
-        expect(self._word_error).to_have_text(text)
-
-    def check_translation_error_text(self, text: str):
-        expect(self._translation_error).to_have_text(text)

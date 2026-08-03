@@ -7,6 +7,7 @@ from src.core.constants import (
 )
 
 from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
+from tests.ui.conftest import vocabulary_with_entries_and_dictations_page
 
 
 class TestVocabularyDetailPageUserInteraction:
@@ -486,3 +487,52 @@ class TestVocabularyDetailPageUserInteraction:
         modal_window = vocabulary_page.import_vocabulary(dictionary_data)
         vocabulary_page = modal_window.confirm()
         vocabulary_page.check_entries_count(2)
+
+    def test_export_btn_shows_modal_window(
+        self, vocabulary_with_entries_and_dictations_page
+    ):
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
+        modal_window = vocabulary_page.export_vocabulary()
+        modal_window.check_modal_window_is_visible()
+
+    @pytest.mark.parametrize(
+        argnames=["option"],
+        argvalues=[
+            ("csv",),
+            ("json",),
+        ],
+    )
+    def test_successful_vocabulary_export_show_success_message_and_path(
+        self, option, vocabulary_with_entries_and_dictations_page
+    ):
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
+        modal_window = vocabulary_page.export_vocabulary()
+        modal_window.select_option(option)
+        response_window = modal_window.confirm()
+        response_window.check_response_is_ok()
+        vocabulary_page = response_window.confirm()
+        vocabulary_page.check_vocabulary_name("test vocabulary name")
+
+    def test_vocabulary_export_modal_window_closing_is_ok(
+        self, vocabulary_with_entries_and_dictations_page
+    ):
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
+        modal_window = vocabulary_page.export_vocabulary()
+        vocabulary_page = modal_window.cancel()
+        vocabulary_page.check_vocabulary_name("test vocabulary name")
+
+    def test_vocabulary_export_modal_window_is_closed_when_confirm_without_specifing_format_value(
+        self, vocabulary_with_entries_and_dictations_page
+    ):
+        vocabulary_page = VocabularyDetailPage(
+            vocabulary_with_entries_and_dictations_page
+        )
+        modal_window = vocabulary_page.export_vocabulary()
+        response_window = modal_window.confirm()
+        response_window.check_modal_window_is_not_visible()

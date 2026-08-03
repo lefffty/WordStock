@@ -200,6 +200,57 @@ async function deleteVocabulary(vocabularyId) {
   }
 }
 
+async function showExportOptions(vocabularyId) {
+  const { value: format } = await Swal.fire({
+    title: 'Экспорт словаря',
+    text: 'Выберите формат для экспорта:',
+    input: 'select',
+    inputOptions: {
+      'json': 'JSON',
+      'csv': 'CSV'
+    },
+    inputPlaceholder: 'Выберите формат',
+    showCancelButton: true,
+    confirmButtonText: 'Экспортировать',
+    cancelButtonText: 'Отмена'
+  });
+
+  if (format) {
+    await exportVocabulary(vocabularyId, format);
+  }
+}
+
+async function exportVocabulary(vocabularyId, format) {
+  try {
+    const response = await fetch(`/vocabulary/${vocabularyId}/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file_format: format })
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.detail || 'Ошибка экспорта');
+    }
+
+    const result = await response.json();
+
+    await Swal.fire({
+      icon: 'success',
+      title: 'Экспорт выполнен',
+      text: result.message,
+      footer: `Файл сохранён: ${result.file_path}`
+    });
+
+  } catch (error) {
+    await Swal.fire({
+      icon: 'error',
+      title: 'Ошибка',
+      text: error.message
+    });
+  }
+}
+
 async function showVocabularyDetail(data) {
   window.currentVocabularyId = data.vocabulary_id;
   window.currentVocabularyData = data;
@@ -230,6 +281,7 @@ async function showVocabularyDetail(data) {
         <button id="add-entry-btn" class="action-button add-entry-button" onclick="showAddEntryForm()"><i class="fas fa-plus"></i> Добавить слово</button>
         ${dictationButtonHtml}
         <button id="import-btn" class="action-button import-button" onclick="document.getElementById('import-file-input').click()"><i class="fas fa-file-import"></i> Импорт</button>
+        <button id="export-btn" class="action-button export-button" onclick="showExportOptions(${data.vocabulary_id})"><i class="fas fa-file-export"></i> Экспорт</button>
         <input type="file" id="import-file-input" accept=".json" style="display: none;" onchange="handleImportFile(this)" />
       </div>
     </div>

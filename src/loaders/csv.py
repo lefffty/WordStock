@@ -32,7 +32,7 @@ class CSVLoader(BaseLoader):
         return result
 
     def export_to(self, data: list[dict[str, str]], path: Path):
-        with open(path, "w", newline="") as csvfile:
+        with open(path, "w", newline="", encoding="utf-8") as csvfile:
             columns = ["word", "translation"]
             writer = lib_csv.DictWriter(csvfile, fieldnames=columns)
             writer.writerows(data)

@@ -119,3 +119,7 @@ class TestVocabularyPageUIElements:
             vocabulary_with_entries_and_dictations_page
         )
         vocabulary_page.check_dictation_btn_is_visible()
+
+    def test_export_button_is_displayed(self, vocabulary_without_entries_page):
+        vocabulary_page = VocabularyDetailPage(vocabulary_without_entries_page)
+        vocabulary_page.check_export_btn_is_visible()

@@ -228,3 +228,4 @@ alembic/__pycache__/
 /my-icon.ico
 
 .vscode/
+exports/
