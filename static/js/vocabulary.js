@@ -65,6 +65,7 @@ async function loadVocabularies() {
       <div class="header-with-button">
         <h1 id="vocabularies-header"><i class="fas fa-book"></i> Мои словари</h1>
         <div class="header-actions">
+          <input type="text" id="vocabulary-search" placeholder="Поиск словарей..." class="search-input">
           <button id="add-btn" class="add-button" onclick="showAddVocabularyForm()" title="Создать новый словарь">
             <i class="fas fa-plus"></i>
           </button>
@@ -79,7 +80,7 @@ async function loadVocabularies() {
     if (vocabularies.length === 0) {
       html += `<p id="empty-list-message">У вас пока нет словарей. Создайте первый!</p>`;
     } else {
-      html += `<div class="vocabulary-grid">`;
+      html += `<div class="vocabulary-grid" id="vocabulary-grid">`;
       vocabularies.forEach(v => {
         const date = new Date(v.created_at);
         const formattedDate = date.toLocaleString('ru-RU', {
@@ -98,6 +99,23 @@ async function loadVocabularies() {
     }
 
     container.innerHTML = html;
+
+    // Добавляем обработчик фильтрации
+    const searchInput = document.getElementById('vocabulary-search');
+    if (searchInput) {
+      searchInput.addEventListener('input', function() {
+        const query = this.value.toLowerCase().trim();
+        const cards = container.querySelectorAll('.vocabulary-card');
+        cards.forEach(card => {
+          const name = card.querySelector('h3').textContent.toLowerCase();
+          if (name.includes(query)) {
+            card.style.display = '';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    }
 
     container.scrollIntoView({ block: 'start' });
     window.scrollBy(0, -100);
