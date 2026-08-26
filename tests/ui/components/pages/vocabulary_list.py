@@ -20,7 +20,8 @@ class VocabularyListPage:
         self._header = page.locator("#page-dictionaries h1")
         self._add_btn = page.locator("#add-btn")
         self._load_btn = page.locator("#load-btn")
-        self._vocabularies_cards = page.locator(".vocabulary-card")
+        self._search_field = page.locator("#vocabulary-search")
+        self._vocabularies_cards = page.locator(".vocabulary-card:not([style*='display: none'])")
         self._empty_message = page.locator("#empty-list-message")
         self._menu_toggle = page.locator(".menu-toggle")
         self._home_menu = page.locator('[data-page="home"]')
@@ -98,6 +99,9 @@ class VocabularyListPage:
         """
         expect(self._empty_message).to_be_visible()
 
+    def check_search_field_is_visible(self):
+        expect(self._search_field).to_be_visible()
+
     def check_nth_card_data(self, index: int, header_text: str, text: str):
         """
         Проверяет, что карточка словаря с указанным индексом содержит ожидаемые данные:
@@ -161,3 +165,8 @@ class VocabularyListPage:
         self._home_menu.wait_for(timeout=10000, state="visible")
         self._home_menu.click(force=True)
         return HomePage(self._page)
+
+    def filter(self, search_value: str):
+        self._search_field.fill(search_value)
+        self._search_field.blur()
+        self._page.wait_for_timeout(timeout=2000)

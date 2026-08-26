@@ -96,3 +96,7 @@ class TestVocabulariesListPageUIElements:
         """
         list_page = VocabularyListPage(empty_dictionaries_page)
         list_page.check_empty_message_is_visible()
+
+    def test_search_field_is_displayed(self, dictionaries_page):
+        list_page = VocabularyListPage(dictionaries_page)
+        list_page.check_search_field_is_visible()

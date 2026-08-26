@@ -152,3 +152,13 @@ class TestVocabularyListUserInteraction:
         modal_window = list_page.load_vocabulary(dictionary_data)
         list_page = modal_window.confirm()
         list_page.check_cards_count(cards_count_before + 1)
+
+    def test_filter_vocabularies_changes_vocabularies_count(self, dictionaries_page):
+        list_page = VocabularyListPage(dictionaries_page)
+        list_page.check_cards_count(2)
+        list_page.filter("name")
+        list_page.check_cards_count(1)
+        list_page.filter("")
+        list_page.check_cards_count(2)
+        list_page.filter("test")
+        list_page.check_cards_count(2)
