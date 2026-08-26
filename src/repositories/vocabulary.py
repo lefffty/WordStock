@@ -34,7 +34,7 @@ class VocabularyRepository:
         )
         return [r.name for r in result.scalars().all()]
 
-    def list(self) -> Sequence[Any]:
+    def list(self, search_value: str | None) -> Sequence[Any]:
         """
         Возвращает список всех словарей с количеством слов в каждом.
 
@@ -59,6 +59,8 @@ class VocabularyRepository:
             )
             .group_by(VocabularyModel.vocabulary_id)
         )
+        if search_value:
+            stmt = stmt.filter(VocabularyModel.name.contains(search_value))
         return self._session.execute(stmt).mappings().all()
 
     def create(self, data: VocabularyCreateSchema):

@@ -107,6 +107,71 @@ class TestVocabularyList:
             for key, value in expected_json.items():
                 assert actual_json[key] == value
 
+    @pytest.mark.parametrize(
+        argnames=[
+            "search_value",
+            "expected_vocabularies",
+            "expected_no_vocabularies",
+            "status_code"
+        ],
+        argvalues=[
+            (
+                None,
+                [
+                    {
+                        "vocabulary_id": 1,
+                        "name": "vocab",
+                        "words_count": 2
+                    },
+                    {
+                        "vocabulary_id": 2,
+                        "name": "vocabulary",
+                        "words_count": 0,
+                    }
+                ],
+                2,
+                status.HTTP_200_OK
+            ),
+            (
+                "Vocabular",
+                [
+                    {
+                        "vocabulary_id": 2,
+                        "name": "vocabulary",
+                        "words_count": 0,
+                    }
+                ],
+                1,
+                status.HTTP_200_OK
+            ),
+            (
+                "common",
+                [],
+                0,
+                status.HTTP_200_OK
+            ),
+        ],
+    )
+    def test_vocabularies_list_with_search_values(
+        self,
+        search_value,
+        expected_vocabularies,
+        expected_no_vocabularies,
+        status_code,
+        test_vocabulary_with_entries,
+        test_vocabulary_without_entries
+    ):
+        response = client.get("/vocabulary/list", params={"search_value": search_value})
+        actual_no_vocabularies = len(response.json())
+        actual_jsons = response.json()
+
+        assert response.status_code == status_code
+        assert actual_no_vocabularies == expected_no_vocabularies
+        for actual_json, expected_json in zip(actual_jsons, expected_vocabularies):
+            assert actual_json["created_at"] is not None
+            for key, value in expected_json.items():
+                assert actual_json[key] == value
+
 
 class TestVocabularyDetail:
     @pytest.mark.parametrize(

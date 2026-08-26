@@ -213,12 +213,52 @@ def test_delete_vocabulary_raises_value_error(vocabulary_repo):
         vocabulary_repo.delete(vocabulary_id)
 
 
-def test_list_of_vocabularies(vocabulary_repo):
+@pytest.mark.parametrize(
+    argnames=["search_value", "expected_vocabularies"],
+    argvalues=[
+        (
+            None,
+            [
+                {
+                    "vocabulary_id": 1,
+                    "name": "vocab",
+                    "words_count": 2,
+                },
+                {
+                    "vocabulary_id": 2,
+                    "name": "vocabulary",
+                    "words_count": 0,
+                },
+            ],
+        ),
+        (
+            "vocabular",
+            [                
+                {
+                    "vocabulary_id": 2,
+                    "name": "vocabulary",
+                    "words_count": 0,
+                },
+            ]
+        ),
+        (
+            "common",
+            []
+        ),
+    ]
+)
+def test_list_of_vocabularies(
+    search_value,
+    expected_vocabularies,
+    vocabulary_repo,
+    test_vocabulary_with_entries,
+    test_vocabulary_without_entries,
+):
     """
     Тест получения списка всех словарей с количеством слов в каждом.
 
     Предусловия:
-        - В базе данных созданы два словаря с именами "Test vocabulary1" и "Test vocabulary2".
+        - В базе данных созданы два словаря с именами "vocab" и "vocabulary".
         - Словари не содержат записей (слов), поэтому words_count = 0.
 
     Действие:
@@ -230,27 +270,7 @@ def test_list_of_vocabularies(vocabulary_repo):
         - Количество элементов в списке равно количеству созданных словарей.
         - Данные каждого словаря соответствуют ожидаемым (id, имя, количество слов).
     """
-    data_s = [
-        VocabularyCreate(name="Test vocabulary1"),
-        VocabularyCreate(name="Test vocabulary2"),
-    ]
-    for data in data_s:
-        vocabulary_repo.create(data)
-
-    expected_vocabularies = [
-        {
-            "vocabulary_id": 1,
-            "name": "Test vocabulary1",
-            "words_count": 0,
-        },
-        {
-            "vocabulary_id": 2,
-            "name": "Test vocabulary2",
-            "words_count": 0,
-        },
-    ]
-
-    vocabularies = vocabulary_repo.list()
+    vocabularies = vocabulary_repo.list(search_value)
     assert len(expected_vocabularies) == len(vocabularies)
     for expected_vocabulary, vocabulary in zip(expected_vocabularies, vocabularies):
         for key, value in expected_vocabulary.items():

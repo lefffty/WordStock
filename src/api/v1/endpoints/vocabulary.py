@@ -1,4 +1,12 @@
-from fastapi import APIRouter, HTTPException, status, Path, File, UploadFile, Form
+from fastapi import (
+    HTTPException,
+    UploadFile, 
+    APIRouter, 
+    status,
+    Query,
+    Path,
+    File,
+)
 
 from typing import List
 
@@ -6,6 +14,7 @@ from src.api.dependencies import DatabaseDependency
 
 from src.repositories.vocabulary import VocabularyRepository
 from src.services.vocabulary import VocabularyService
+from src.core.constants import VocabConsts
 
 from src.schemas.vocabulary import (
     VocabularyList,
@@ -33,9 +42,12 @@ router = APIRouter(
     status_code=status.HTTP_200_OK,
     summary="Returns list of vocabularies",
 )
-async def vocabularies_list(session: DatabaseDependency):
+async def vocabularies_list(
+    session: DatabaseDependency,
+    search_value: str | None = None
+):
     repo = VocabularyRepository(session)
-    vocabularies = repo.list()
+    vocabularies = repo.list(search_value)
     return vocabularies
 
 
