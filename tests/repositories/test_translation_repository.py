@@ -5,7 +5,7 @@ from contextlib import nullcontext as does_not_raise
 from src.schemas.translation import TranslationCreate
 
 from src.core.exceptions import UniqueConstraintError
-from src.core.errors import TRANSLATION_TEXT_UNIQUE_ERROR_MSG
+from src.core.errors import TranslationErrors
 
 
 @pytest.mark.parametrize(
@@ -16,7 +16,7 @@ from src.core.errors import TRANSLATION_TEXT_UNIQUE_ERROR_MSG
             "бла",
             pytest.raises(
                 UniqueConstraintError,
-                match=TRANSLATION_TEXT_UNIQUE_ERROR_MSG.format("бла"),
+                match=TranslationErrors.TEXT_UNIQUE_ERROR_MSG.format("бла"),
             ),
         ),
     ],

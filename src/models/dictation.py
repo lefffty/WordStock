@@ -11,7 +11,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from src.core.constants import DICTATION_N_CORRECT_DEFAULT
+from src.core.constants import DictationConsts
 from src.models.base import Base
 
 
@@ -33,7 +33,7 @@ class Dictation(Base):
     dictation_id = Column(Integer, primary_key=True, autoincrement=True)
     vocabulary_id = Column(Integer, ForeignKey("vocabulary.vocabulary_id"))
     passed_at = Column(DateTime, default=datetime.now())
-    n_correct = Column(Integer, default=DICTATION_N_CORRECT_DEFAULT)
+    n_correct = Column(Integer, default=DictationConsts.N_CORRECT_DEFAULT)
     direction = Column(
         EnumColumn(DictationDirection, name="dictation_direction", native_enum=False)
     )

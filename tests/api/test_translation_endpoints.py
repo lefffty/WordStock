@@ -2,7 +2,7 @@ import pytest
 
 from fastapi import status
 
-from src.core.constants import TRANSLATION_TEXT_MAX_LENGTH
+from src.core.constants import TranslationConsts
 from .conftest import client
 
 
@@ -73,7 +73,7 @@ def test_translation_create_response_data_is_valid(test_translations):
     argvalues=[
         ("", status.HTTP_422_UNPROCESSABLE_CONTENT),
         (
-            "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
+            "a" * (TranslationConsts.TEXT_MAX_LENGTH + 1),
             status.HTTP_422_UNPROCESSABLE_CONTENT,
         ),
     ],

@@ -3,14 +3,9 @@ import io
 
 from pathlib import Path
 
-from .base import BaseLoader
+from src.core.errors import CSVErrors
 
-from src.core.errors import (
-    CSV_TRANSLATION_COLUMN_IS_ABSENT_ERROR_MSG,
-    CSV_WORD_COLUMN_IS_ABSENT_ERROR_MSG,
-    CSV_NONE_TRANSLATION_VALUE_ERROR_MSG,
-    CSV_NONE_WORD_VALUE_ERROR_MSG,
-)
+from .base import BaseLoader
 
 
 class CSVLoader(BaseLoader):
@@ -21,13 +16,13 @@ class CSVLoader(BaseLoader):
         reader = lib_csv.DictReader(csvfile)
         for row in reader:
             if "word" not in row:
-                raise ValueError(CSV_WORD_COLUMN_IS_ABSENT_ERROR_MSG)
+                raise ValueError(CSVErrors.WORD_COLUMN_IS_ABSENT_ERROR_MSG)
             if "translation" not in row:
-                raise ValueError(CSV_TRANSLATION_COLUMN_IS_ABSENT_ERROR_MSG)
+                raise ValueError(CSVErrors.TRANSLATION_COLUMN_IS_ABSENT_ERROR_MSG)
             if not row.get("word").strip():
-                raise ValueError(CSV_NONE_WORD_VALUE_ERROR_MSG)
+                raise ValueError(CSVErrors.NONE_WORD_VALUE_ERROR_MSG)
             if not row.get("translation").strip():
-                raise ValueError(CSV_NONE_TRANSLATION_VALUE_ERROR_MSG)
+                raise ValueError(CSVErrors.NONE_TRANSLATION_VALUE_ERROR_MSG)
             result.append(row)
         return result
 

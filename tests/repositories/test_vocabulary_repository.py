@@ -16,8 +16,8 @@ from src.models.entries import VocabularyEntry
 from src.models.vocabulary import Vocabulary
 
 from src.core.exceptions import NotFoundError, ValidationError
-from src.core.constants import WORD_TEXT_MAX_LENGTH, TRANSLATION_TEXT_MAX_LENGTH
-from src.core.errors import VOCAB_NOT_UNIQUE_NAME_ERROR, VOCAB_NOT_FOUND_ERROR_MSG
+from src.core.constants import WordConsts, TranslationConsts
+from src.core.errors import VocabularyErrors
 
 
 @pytest.mark.parametrize(
@@ -28,7 +28,7 @@ from src.core.errors import VOCAB_NOT_UNIQUE_NAME_ERROR, VOCAB_NOT_FOUND_ERROR_M
             "vocab",
             pytest.raises(
                 ValidationError,
-                match=re.escape(VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")),
+                match=re.escape(VocabularyErrors.NOT_UNIQUE_NAME_ERROR.format("vocab")),
             ),
         ),
     ],
@@ -208,7 +208,7 @@ def test_delete_vocabulary_raises_value_error(vocabulary_repo):
     """
     vocabulary_id = 1
     with pytest.raises(
-        NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+        NotFoundError, match=VocabularyErrors.NOT_FOUND_ERROR_MSG.format(vocabulary_id)
     ):
         vocabulary_repo.delete(vocabulary_id)
 
@@ -358,7 +358,7 @@ def test_get_vocabulary_returns_only_vocabulary_data(
         (
             999,
             "new_vocab1",
-            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)),
+            pytest.raises(NotFoundError, match=VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999)),
         ),
     ],
 )
@@ -480,26 +480,26 @@ def test_get_by_id(
             ],
         ),
         (
-            [{"word": "a" * (WORD_TEXT_MAX_LENGTH + 1), "translation": "перевод"}],
+            [{"word": "a" * (WordConsts.TEXT_MAX_LENGTH + 1), "translation": "перевод"}],
             does_not_raise(),
             1,
             0,
             0,
-            [f"Строка 1: ошибка создания слова '{"a" * (WORD_TEXT_MAX_LENGTH + 1)}':"],
+            [f"Строка 1: ошибка создания слова '{"a" * (WordConsts.TEXT_MAX_LENGTH + 1)}':"],
         ),
         (
-            [{"word": "word", "translation": "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1)}],
+            [{"word": "word", "translation": "a" * (TranslationConsts.TEXT_MAX_LENGTH + 1)}],
             does_not_raise(),
             1,
             0,
             0,
             [
-                f"Строка 1: ошибка создания перевода '{"a" * (TRANSLATION_TEXT_MAX_LENGTH + 1)}':"
+                f"Строка 1: ошибка создания перевода '{"a" * (TranslationConsts.TEXT_MAX_LENGTH + 1)}':"
             ],
         ),
         (
             [],
-            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(9999)),
+            pytest.raises(NotFoundError, match=VocabularyErrors.NOT_FOUND_ERROR_MSG.format(9999)),
             9999,
             0,
             0,
@@ -606,7 +606,7 @@ def test_import_data_reuses_existing_words_and_translations(
             [{"word": "apple", "translation": "яблоко"}],
             pytest.raises(
                 ValidationError,
-                match=re.escape(VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")),
+                match=re.escape(VocabularyErrors.NOT_UNIQUE_NAME_ERROR.format("vocab")),
             ),
             0,
             0,
@@ -684,7 +684,7 @@ def test_load(
     argvalues=[
         (
             999,
-            pytest.raises(NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)),
+            pytest.raises(NotFoundError, match=VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999)),
             None,
             None,
         ),

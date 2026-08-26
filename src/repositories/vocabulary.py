@@ -14,10 +14,7 @@ from src.core.exceptions import (
     VocabularyNotFoundError,
     VocabularyNameNotUniqueError,
 )
-from src.core.errors import (
-    VOCAB_NOT_UNIQUE_NAME_ERROR,
-    VOCAB_NOT_FOUND_ERROR_MSG,
-)
+from src.core.errors import VocabularyErrors
 from src.schemas.word import WordCreate
 
 
@@ -82,7 +79,7 @@ class VocabularyRepository:
 
         if data.name in vocabularies_names:
             raise VocabularyNameNotUniqueError(
-                VOCAB_NOT_UNIQUE_NAME_ERROR.format(data.name)
+                VocabularyErrors.NOT_UNIQUE_NAME_ERROR.format(data.name)
             )
 
         vocabulary = VocabularyModel(**data.model_dump())
@@ -126,7 +123,7 @@ class VocabularyRepository:
 
         if not vocabulary:
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(vocabulary_id)
             )
 
         return (
@@ -176,7 +173,7 @@ class VocabularyRepository:
 
         if not vocabulary:
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(vocabulary_id)
             )
 
         return {
@@ -216,7 +213,7 @@ class VocabularyRepository:
         vocabulary = self.get_by_id(vocabulary_id)
         if not vocabulary:
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(vocabulary_id)
             )
         self._session.delete(vocabulary)
         self._session.commit()
@@ -240,7 +237,7 @@ class VocabularyRepository:
 
         if not vocabulary:
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(vocabulary_id)
             )
 
         if name == vocabulary.name:
@@ -249,7 +246,7 @@ class VocabularyRepository:
         vocabularies_names = self.get_vocabularies_names()
 
         if name in vocabularies_names:
-            raise VocabularyNameNotUniqueError(VOCAB_NOT_UNIQUE_NAME_ERROR.format(name))
+            raise VocabularyNameNotUniqueError(VocabularyErrors.NOT_UNIQUE_NAME_ERROR.format(name))
 
         vocabulary.name = name
         self._session.commit()
@@ -279,7 +276,7 @@ class VocabularyRepository:
 
         if not vocabulary:
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(vocabulary_id)
             )
 
         from src.repositories.word import WordRepository

@@ -5,9 +5,7 @@ from contextlib import nullcontext as does_not_raise
 from src.schemas.word import WordCreate
 
 from src.core.exceptions import UniqueConstraintError
-from src.core.errors import (
-    WORD_TEXT_UNIQUE_ERROR_MSG,
-)
+from src.core.errors import WordErrors
 
 
 @pytest.mark.parametrize(
@@ -17,7 +15,7 @@ from src.core.errors import (
         (
             "bla",
             pytest.raises(
-                UniqueConstraintError, match=WORD_TEXT_UNIQUE_ERROR_MSG.format("bla")
+                UniqueConstraintError, match=WordErrors.TEXT_UNIQUE_ERROR_MSG.format("bla")
             ),
         ),
     ],

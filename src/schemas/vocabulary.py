@@ -2,14 +2,8 @@ from pydantic import BaseModel, Field, field_validator
 from typing import List
 from datetime import datetime
 
-from src.core.constants import (
-    VOCAB_NAME_MAX_LENGTH,
-    VOCAB_NAME_MIN_LENGTH,
-)
-from src.core.errors import (
-    VOCAB_MAX_LENGTH_ERROR_MSG,
-    VOCAB_MIN_LENGTH_ERROR_MSG,
-)
+from src.core.errors import VocabularyErrors
+from src.core.constants import VocabConsts
 
 
 class VocabularyCreate(BaseModel):
@@ -18,10 +12,10 @@ class VocabularyCreate(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str):
-        if len(v) < VOCAB_NAME_MIN_LENGTH:
-            raise ValueError(VOCAB_MIN_LENGTH_ERROR_MSG)
-        if len(v) > VOCAB_NAME_MAX_LENGTH:
-            raise ValueError(VOCAB_MAX_LENGTH_ERROR_MSG)
+        if len(v) < VocabConsts.NAME_MIN_LENGTH:
+            raise ValueError(VocabularyErrors.MIN_LENGTH_ERROR_MSG)
+        if len(v) > VocabConsts.NAME_MAX_LENGTH:
+            raise ValueError(VocabularyErrors.MAX_LENGTH_ERROR_MSG)
         return v
 
 
@@ -30,10 +24,10 @@ class VocabularyRename(BaseModel):
 
     @field_validator("name")
     def validate_name(cls, v: str):
-        if len(v) < VOCAB_NAME_MIN_LENGTH:
-            raise ValueError(VOCAB_MIN_LENGTH_ERROR_MSG)
-        if len(v) > VOCAB_NAME_MAX_LENGTH:
-            raise ValueError(VOCAB_MAX_LENGTH_ERROR_MSG)
+        if len(v) < VocabConsts.NAME_MIN_LENGTH:
+            raise ValueError(VocabularyErrors.MIN_LENGTH_ERROR_MSG)
+        if len(v) > VocabConsts.NAME_MAX_LENGTH:
+            raise ValueError(VocabularyErrors.MAX_LENGTH_ERROR_MSG)
         return v
 
 

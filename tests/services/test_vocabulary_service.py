@@ -12,7 +12,7 @@ from fastapi import UploadFile
 
 from src.core.settings import settings
 from src.core.exceptions import NotFoundError, InvalidFileFormat
-from src.core.errors import INVALID_FILE_FORMAT_ERROR_MSG, VOCAB_NOT_FOUND_ERROR_MSG
+from src.core.errors import FileErrors, VocabularyErrors
 from src.core.constants import SUPPORTED_FILE_FORMATS_STRING
 
 
@@ -103,7 +103,7 @@ class TestVocabularyService:
                 999,
                 "json",
                 pytest.raises(
-                    NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)
+                    NotFoundError, match=VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999)
                 ),
                 None,
             ),
@@ -113,7 +113,7 @@ class TestVocabularyService:
                 pytest.raises(
                     InvalidFileFormat,
                     match=re.escape(
-                        INVALID_FILE_FORMAT_ERROR_MSG.format(
+                        FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                             "md", SUPPORTED_FILE_FORMATS_STRING
                         )
                     ),
@@ -231,7 +231,7 @@ class TestVocabularyService:
                 pytest.raises(
                     InvalidFileFormat,
                     match=re.escape(
-                        INVALID_FILE_FORMAT_ERROR_MSG.format(
+                        FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                             "md", SUPPORTED_FILE_FORMATS_STRING
                         )
                     ),
@@ -296,7 +296,7 @@ class TestVocabularyService:
                 pytest.raises(
                     InvalidFileFormat,
                     match=re.escape(
-                        INVALID_FILE_FORMAT_ERROR_MSG.format(
+                        FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                             "md", SUPPORTED_FILE_FORMATS_STRING
                         )
                     ),
@@ -330,7 +330,7 @@ class TestVocabularyService:
                 "word,translation\nword,translation",
                 "data.csv",
                 pytest.raises(
-                    NotFoundError, match=VOCAB_NOT_FOUND_ERROR_MSG.format(999)
+                    NotFoundError, match=VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999)
                 ),
                 None,
             ),

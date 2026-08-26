@@ -8,7 +8,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from src.core.constants import VOCAB_NAME_MAX_LENGTH
+from src.core.constants import VocabConsts
 
 from src.models.base import Base
 
@@ -17,7 +17,7 @@ class Vocabulary(Base):
     __tablename__ = "vocabulary"
 
     vocabulary_id = Column(Integer, primary_key=True, autoincrement=True)
-    name = Column(String(VOCAB_NAME_MAX_LENGTH), unique=True, nullable=False)
+    name = Column(String(VocabConsts.NAME_MAX_LENGTH), unique=True, nullable=False)
     created_at = Column(DateTime, default=datetime.now, nullable=False)
 
     dictations = relationship(

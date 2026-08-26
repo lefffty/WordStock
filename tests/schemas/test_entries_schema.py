@@ -6,11 +6,7 @@ from pydantic import ValidationError
 
 from src.schemas.entries import VocabularyEntryCreate, VocabularyEntryUpdate
 
-from src.core.errors import (
-    WORD_ID_MIN_VALUE_ERROR_MSG,
-    TRANSLATION_ID_MIN_VALUE_ERROR_MSG,
-    VOCAB_MIN_ID_VALUE_ERROR_MSG,
-)
+from src.core.errors import WordErrors, TranslationErrors, VocabularyErrors
 
 
 @pytest.mark.parametrize(
@@ -24,7 +20,7 @@ from src.core.errors import (
             1,
             pytest.raises(
                 ValidationError,
-                match=WORD_ID_MIN_VALUE_ERROR_MSG,
+                match=WordErrors.ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -34,7 +30,7 @@ from src.core.errors import (
             1,
             pytest.raises(
                 ValidationError,
-                match=TRANSLATION_ID_MIN_VALUE_ERROR_MSG,
+                match=TranslationErrors.ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -44,7 +40,7 @@ from src.core.errors import (
             0,
             pytest.raises(
                 ValidationError,
-                match=VOCAB_MIN_ID_VALUE_ERROR_MSG,
+                match=VocabularyErrors.ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (VocabularyEntryUpdate, 1, 1, 1, does_not_raise()),
@@ -55,7 +51,7 @@ from src.core.errors import (
             1,
             pytest.raises(
                 ValidationError,
-                match=WORD_ID_MIN_VALUE_ERROR_MSG,
+                match=WordErrors.ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -65,7 +61,7 @@ from src.core.errors import (
             1,
             pytest.raises(
                 ValidationError,
-                match=TRANSLATION_ID_MIN_VALUE_ERROR_MSG,
+                match=TranslationErrors.ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
         (
@@ -75,7 +71,7 @@ from src.core.errors import (
             0,
             pytest.raises(
                 ValidationError,
-                match=VOCAB_MIN_ID_VALUE_ERROR_MSG,
+                match=VocabularyErrors.ID_MIN_VALUE_ERROR_MSG,
             ),
         ),
     ],

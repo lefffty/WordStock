@@ -1,6 +1,5 @@
 import os
 
-from loguru import logger
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .utils import resource_path

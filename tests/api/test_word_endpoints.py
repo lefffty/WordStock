@@ -2,7 +2,7 @@ import pytest
 
 from fastapi import status
 
-from src.core.constants import WORD_TEXT_MAX_LENGTH
+from src.core.constants import WordConsts
 
 from .conftest import client
 
@@ -73,7 +73,7 @@ def test_word_create_response_data_is_valid(test_words):
     argnames=["text", "status_code"],
     argvalues=[
         ("", status.HTTP_422_UNPROCESSABLE_CONTENT),
-        ("a" * (WORD_TEXT_MAX_LENGTH + 1), status.HTTP_422_UNPROCESSABLE_CONTENT),
+        ("a" * (WordConsts.TEXT_MAX_LENGTH + 1), status.HTTP_422_UNPROCESSABLE_CONTENT),
     ],
 )
 def test_create_word_returns_422_error(text, status_code):

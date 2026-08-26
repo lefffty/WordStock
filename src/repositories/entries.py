@@ -16,10 +16,10 @@ from src.core.exceptions import (
     EntryNotFoundError,
 )
 from src.core.errors import (
-    WORD_NOT_FOUND_ERROR_MSG,
-    TRANSLATION_NOT_FOUND_ERROR_MSG,
-    VOCAB_NOT_FOUND_ERROR_MSG,
-    ENTRY_NOT_FOUND_ERROR_MSG,
+    WordErrors,
+    TranslationErrors,
+    VocabularyErrors,
+    EntryErrors,
 )
 
 
@@ -51,16 +51,16 @@ class VocabularyEntriesRepository:
         vocabulary_repo = VocabularyRepository(self._session)
 
         if not word_repo.get_by_id(data.word_id):
-            raise WordNotFoundError(WORD_NOT_FOUND_ERROR_MSG.format(data.word_id))
+            raise WordNotFoundError(WordErrors.NOT_FOUND_ERROR_MSG.format(data.word_id))
 
         if not translation_repo.get_by_id(data.translation_id):
             raise TranslationNotFoundError(
-                TRANSLATION_NOT_FOUND_ERROR_MSG.format(data.translation_id)
+                TranslationErrors.NOT_FOUND_ERROR_MSG.format(data.translation_id)
             )
 
         if not vocabulary_repo.get_by_id(data.vocabulary_id):
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(data.vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(data.vocabulary_id)
             )
 
         entry = VocabularyEntryModel(**data.model_dump())
@@ -96,19 +96,19 @@ class VocabularyEntriesRepository:
         entry = self.get_entry_by_id(entry_id)
 
         if not entry:
-            raise EntryNotFoundError(ENTRY_NOT_FOUND_ERROR_MSG.format(entry_id))
+            raise EntryNotFoundError(EntryErrors.NOT_FOUND_ERROR_MSG.format(entry_id))
 
         if not word_repo.get_by_id(data.word_id):
-            raise WordNotFoundError(WORD_NOT_FOUND_ERROR_MSG.format(data.word_id))
+            raise WordNotFoundError(WordErrors.NOT_FOUND_ERROR_MSG.format(data.word_id))
 
         if not translation_repo.get_by_id(data.translation_id):
             raise TranslationNotFoundError(
-                TRANSLATION_NOT_FOUND_ERROR_MSG.format(data.translation_id)
+                TranslationErrors.NOT_FOUND_ERROR_MSG.format(data.translation_id)
             )
 
         if not vocabulary_repo.get_by_id(data.vocabulary_id):
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(data.vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(data.vocabulary_id)
             )
 
         entry.word_id = data.word_id
@@ -151,7 +151,7 @@ class VocabularyEntriesRepository:
         result = self.get_entry_by_id(entry_id)
 
         if not result:
-            raise EntryNotFoundError(ENTRY_NOT_FOUND_ERROR_MSG.format(entry_id))
+            raise EntryNotFoundError(EntryErrors.NOT_FOUND_ERROR_MSG.format(entry_id))
 
         self._session.delete(result)
         self._session.commit()

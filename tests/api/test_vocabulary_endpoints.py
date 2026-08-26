@@ -5,18 +5,17 @@ import pytest
 import io
 
 from fastapi import status
+from typing import Any
 
 from src.models import VocabularyEntry
-from src.core.constants import VOCAB_NAME_MAX_LENGTH, SUPPORTED_FILE_FORMATS_STRING
+from src.core.constants import (
+    VocabConsts,
+    SUPPORTED_FILE_FORMATS_STRING,
+)
 from src.core.errors import (
-    VOCAB_NOT_FOUND_ERROR_MSG,
-    VOCAB_NOT_UNIQUE_NAME_ERROR,
-    JSON_INCORRECT_FILE_ERROR_MSG,
-    JSON_EXPECTED_ARRAY_OF_OBJECTS_ERROR_MSG,
-    EMPTY_FILE_ERROR_MSG,
-    VOCAB_MIN_LENGTH_ERROR_MSG,
-    VOCAB_MAX_LENGTH_ERROR_MSG,
-    INVALID_FILE_FORMAT_ERROR_MSG,
+    VocabularyErrors,
+    JSONErrors,
+    FileErrors,
 )
 from src.core.settings import settings
 
@@ -117,7 +116,7 @@ class TestVocabularyDetail:
                 999,
                 status.HTTP_404_NOT_FOUND,
                 False,
-                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999)},
+                {"detail": VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999)},
             ),
             (
                 1,
@@ -207,19 +206,19 @@ class TestVocabularyCreate:
                 {"name": ""},
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 False,
-                [{"detail": VOCAB_MIN_LENGTH_ERROR_MSG}],
+                [{"detail": VocabularyErrors.MIN_LENGTH_ERROR_MSG}],
             ),
             (
-                {"name": "a" * (VOCAB_NAME_MAX_LENGTH + 1)},
+                {"name": "a" * (VocabConsts.NAME_MAX_LENGTH + 1)},
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 False,
-                [{"detail": VOCAB_MAX_LENGTH_ERROR_MSG}],
+                [{"detail": VocabularyErrors.MAX_LENGTH_ERROR_MSG}],
             ),
             (
                 {"name": "vocab"},
                 status.HTTP_400_BAD_REQUEST,
                 False,
-                {"detail": VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")},
+                {"detail": VocabularyErrors.NOT_UNIQUE_NAME_ERROR.format("vocab")},
             ),
         ],
     )
@@ -290,14 +289,14 @@ class TestVocabularyRename:
                 "vocab",
                 status.HTTP_404_NOT_FOUND,
                 True,
-                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(3)},
+                {"detail": VocabularyErrors.NOT_FOUND_ERROR_MSG.format(3)},
             ),
             (
                 1,
                 "vocabulary",
                 status.HTTP_400_BAD_REQUEST,
                 True,
-                {"detail": VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocabulary")},
+                {"detail": VocabularyErrors.NOT_UNIQUE_NAME_ERROR.format("vocabulary")},
             ),
             (1, "vocab", status.HTTP_204_NO_CONTENT, False, None),
         ],
@@ -361,7 +360,7 @@ class TestVocabularyDelete:
                 999,
                 status.HTTP_404_NOT_FOUND,
                 True,
-                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999)},
+                {"detail": VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999)},
             ),
         ],
     )
@@ -475,7 +474,7 @@ class TestVocabularyImport:
                 "application/txt",
                 status.HTTP_400_BAD_REQUEST,
                 {
-                    "detail": INVALID_FILE_FORMAT_ERROR_MSG.format(
+                    "detail": FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                         "txt", SUPPORTED_FILE_FORMATS_STRING
                     )
                 },
@@ -487,7 +486,7 @@ class TestVocabularyImport:
                 "application/json",
                 status.HTTP_404_NOT_FOUND,
                 {
-                    "detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999),
+                    "detail": VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999),
                 },
             ),
             (
@@ -496,7 +495,7 @@ class TestVocabularyImport:
                 "data.json",
                 "application/json",
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": JSON_INCORRECT_FILE_ERROR_MSG},
+                {"detail": JSONErrors.INCORRECT_FILE_ERROR_MSG},
             ),
             (
                 1,
@@ -504,7 +503,7 @@ class TestVocabularyImport:
                 "data.json",
                 "application/json",
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": EMPTY_FILE_ERROR_MSG},
+                {"detail": FileErrors.EMPTY_FILE_ERROR_MSG},
             ),
         ],
     )
@@ -608,13 +607,13 @@ class TestVocabularyLoad:
                 "Vocab.json",
                 {},
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": JSON_EXPECTED_ARRAY_OF_OBJECTS_ERROR_MSG},
+                {"detail": JSONErrors.EXPECTED_ARRAY_OF_OBJECTS_ERROR_MSG},
             ),
             (
                 "vocab.json",
                 [{"word": "test", "translation": "test"}],
                 status.HTTP_400_BAD_REQUEST,
-                {"detail": VOCAB_NOT_UNIQUE_NAME_ERROR.format("vocab")},
+                {"detail": VocabularyErrors.NOT_UNIQUE_NAME_ERROR.format("vocab")},
             ),
         ],
     )
@@ -702,7 +701,7 @@ class TestVocabularyExport:
                 999,
                 "json",
                 status.HTTP_404_NOT_FOUND,
-                {"detail": VOCAB_NOT_FOUND_ERROR_MSG.format(999)},
+                {"detail": VocabularyErrors.NOT_FOUND_ERROR_MSG.format(999)},
             ),
             (
                 1,
@@ -715,7 +714,7 @@ class TestVocabularyExport:
                 "txt",
                 status.HTTP_400_BAD_REQUEST,
                 {
-                    "detail": INVALID_FILE_FORMAT_ERROR_MSG.format(
+                    "detail": FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                         "txt", SUPPORTED_FILE_FORMATS_STRING
                     )
                 },

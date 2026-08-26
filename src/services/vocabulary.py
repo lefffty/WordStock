@@ -11,7 +11,7 @@ from src.loaders.factory import create_loader
 from src.core.settings import settings
 from src.core.exceptions import InvalidFileFormat
 from src.core.constants import SUPPORTED_FILE_FORMATS_STRING
-from src.core.errors import INVALID_FILE_FORMAT_ERROR_MSG
+from src.core.errors import FileErrors
 
 
 class VocabularyService:
@@ -24,7 +24,7 @@ class VocabularyService:
 
         if not loader:
             raise InvalidFileFormat(
-                INVALID_FILE_FORMAT_ERROR_MSG.format(
+                FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                     format, SUPPORTED_FILE_FORMATS_STRING
                 )
             )
@@ -40,7 +40,7 @@ class VocabularyService:
 
         if not loader:
             raise InvalidFileFormat(
-                INVALID_FILE_FORMAT_ERROR_MSG.format(
+                FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                     format, SUPPORTED_FILE_FORMATS_STRING
                 )
             )
@@ -66,7 +66,7 @@ class VocabularyService:
 
         if not loader:
             raise InvalidFileFormat(
-                INVALID_FILE_FORMAT_ERROR_MSG.format(
+                FileErrors.INVALID_FILE_FORMAT_ERROR_MSG.format(
                     file_format, SUPPORTED_FILE_FORMATS_STRING
                 )
             )

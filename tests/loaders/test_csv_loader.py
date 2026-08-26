@@ -3,12 +3,7 @@ import csv
 
 from contextlib import nullcontext as does_not_raise
 
-from src.core.errors import (
-    CSV_NONE_TRANSLATION_VALUE_ERROR_MSG,
-    CSV_NONE_WORD_VALUE_ERROR_MSG,
-    CSV_TRANSLATION_COLUMN_IS_ABSENT_ERROR_MSG,
-    CSV_WORD_COLUMN_IS_ABSENT_ERROR_MSG,
-)
+from src.core.errors import CSVErrors
 
 
 class TestCSVLoader:
@@ -28,23 +23,23 @@ class TestCSVLoader:
             (
                 "word\nblabla\n",
                 pytest.raises(
-                    ValueError, match=CSV_TRANSLATION_COLUMN_IS_ABSENT_ERROR_MSG
+                    ValueError, match=CSVErrors.TRANSLATION_COLUMN_IS_ABSENT_ERROR_MSG
                 ),
                 None,
             ),
             (
                 "translation\nперевод",
-                pytest.raises(ValueError, match=CSV_WORD_COLUMN_IS_ABSENT_ERROR_MSG),
+                pytest.raises(ValueError, match=CSVErrors.WORD_COLUMN_IS_ABSENT_ERROR_MSG),
                 None,
             ),
             (
                 "word,translation\nword,\n",
-                pytest.raises(ValueError, match=CSV_NONE_TRANSLATION_VALUE_ERROR_MSG),
+                pytest.raises(ValueError, match=CSVErrors.NONE_TRANSLATION_VALUE_ERROR_MSG),
                 None,
             ),
             (
                 "word,translation\n,слово\n",
-                pytest.raises(ValueError, match=CSV_NONE_WORD_VALUE_ERROR_MSG),
+                pytest.raises(ValueError, match=CSVErrors.NONE_WORD_VALUE_ERROR_MSG),
                 None,
             ),
             (
@@ -89,7 +84,7 @@ class TestCSVLoader:
         csv_loader.export_to(data, path)
 
         written_data = []
-        with open(path, "r") as csvfile:
+        with open(path, "r", encoding="utf-8") as csvfile:
             reader = csv.DictReader(csvfile, fieldnames=["word", "translation"])
             for row in reader:
                 written_data.append(row)

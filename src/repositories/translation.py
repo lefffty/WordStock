@@ -5,7 +5,7 @@ from src.schemas.translation import TranslationCreate
 from src.models.translation import Translation as TranslationModel
 
 from src.core.exceptions import TranslationTextUniqueConstraintError
-from src.core.errors import TRANSLATION_TEXT_UNIQUE_ERROR_MSG
+from src.core.errors import TranslationErrors
 
 
 class TranslationRepository:
@@ -63,7 +63,7 @@ class TranslationRepository:
 
         if existing:
             raise TranslationTextUniqueConstraintError(
-                TRANSLATION_TEXT_UNIQUE_ERROR_MSG.format(data.text)
+                TranslationErrors.TEXT_UNIQUE_ERROR_MSG.format(data.text)
             )
 
         translation = TranslationModel(**data.model_dump())

@@ -4,32 +4,29 @@ from pydantic import ValidationError
 
 from contextlib import nullcontext as does_not_raise
 
-from src.core.constants import (
-    WORD_TEXT_MIN_LENGTH,
-    WORD_TEXT_MAX_LENGTH,
-)
-from src.core.errors import WORD_MIN_LENGTH_ERROR_MSG, WORD_MAX_LENGTH_ERROR_MSG
 from src.schemas.word import WordCreate
+from src.core.constants import WordConsts
+from src.core.errors import WordErrors
 
 
 class TestWordCreate:
     @pytest.mark.parametrize(
         argnames=["text", "expectation"],
         argvalues=[
-            ("a" * WORD_TEXT_MIN_LENGTH, does_not_raise()),
-            ("a" * WORD_TEXT_MAX_LENGTH, does_not_raise()),
+            ("a" * WordConsts.TEXT_MIN_LENGTH, does_not_raise()),
+            ("a" * WordConsts.TEXT_MAX_LENGTH, does_not_raise()),
             (
-                "a" * (WORD_TEXT_MIN_LENGTH - 1),
+                "a" * (WordConsts.TEXT_MIN_LENGTH - 1),
                 pytest.raises(
                     ValidationError,
-                    match=WORD_MIN_LENGTH_ERROR_MSG,
+                    match=WordErrors.MIN_LENGTH_ERROR_MSG,
                 ),
             ),
             (
-                "a" * (WORD_TEXT_MAX_LENGTH + 1),
+                "a" * (WordConsts.TEXT_MAX_LENGTH + 1),
                 pytest.raises(
                     ValidationError,
-                    match=WORD_MAX_LENGTH_ERROR_MSG,
+                    match=WordErrors.MAX_LENGTH_ERROR_MSG,
                 ),
             ),
         ],

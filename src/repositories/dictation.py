@@ -13,12 +13,9 @@ from src.core.exceptions import (
     DictationNotFoundError,
 )
 from src.core.errors import (
-    DICTATION_NOT_FOUND_ERROR_MSG,
-    DICTATION_INVALID_N_CORRECT_ERROR_MSG,
-    VOCAB_NOT_FOUND_ERROR_MSG,
-    VOCAB_EMPTY_ERROR_MSG,
+    VocabularyErrors,
+    DictationErrors
 )
-
 
 class DictationRepository:
     def __init__(self, session: Session):
@@ -47,19 +44,19 @@ class DictationRepository:
 
         if not vocabulary_repo.get_by_id(vocabulary_id):
             raise VocabularyNotFoundError(
-                VOCAB_NOT_FOUND_ERROR_MSG.format(vocabulary_id)
+                VocabularyErrors.NOT_FOUND_ERROR_MSG.format(vocabulary_id)
             )
 
         n_entries = entries_repo.get_entries_count(vocabulary_id)
 
         if n_entries == 0:
-            raise EmptyVocabularyError(VOCAB_EMPTY_ERROR_MSG.format(vocabulary_id))
+            raise EmptyVocabularyError(VocabularyErrors.EMPTY_ERROR_MSG.format(vocabulary_id))
 
         n_correct = data.n_correct
 
         if n_correct > n_entries:
             raise InvalidNCorrectError(
-                DICTATION_INVALID_N_CORRECT_ERROR_MSG.format(n_correct, n_entries)
+                DictationErrors.INVALID_N_CORRECT_ERROR_MSG.format(n_correct, n_entries)
             )
 
         dictation = DictationModel(**data.model_dump())
@@ -100,7 +97,7 @@ class DictationRepository:
 
         if not dictation:
             raise DictationNotFoundError(
-                DICTATION_NOT_FOUND_ERROR_MSG.format(dictation_id)
+                DictationErrors.NOT_FOUND_ERROR_MSG.format(dictation_id)
             )
 
         self._session.delete(dictation)

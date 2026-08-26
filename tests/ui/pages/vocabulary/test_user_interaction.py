@@ -2,8 +2,8 @@ import json
 import pytest
 
 from src.core.constants import (
-    WORD_TEXT_MAX_LENGTH,
-    TRANSLATION_TEXT_MAX_LENGTH,
+    WordConsts,
+    TranslationConsts
 )
 
 from tests.ui.components.pages.vocabulary_detail import VocabularyDetailPage
@@ -329,19 +329,19 @@ class TestVocabularyDetailPageUserInteraction:
             ("", "", "Введите слово", "Введите перевод"),
             (
                 "a" * 10,
-                "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
+                "a" * (TranslationConsts.TEXT_MAX_LENGTH + 1),
                 "",
                 "Перевод не должен превышать 100 символов",
             ),
             (
-                "a" * (WORD_TEXT_MAX_LENGTH + 1),
+                "a" * (WordConsts.TEXT_MAX_LENGTH + 1),
                 "a" * 10,
                 "Слово не должно превышать 100 символов",
                 "",
             ),
             (
-                "a" * (WORD_TEXT_MAX_LENGTH + 1),
-                "a" * (TRANSLATION_TEXT_MAX_LENGTH + 1),
+                "a" * (WordConsts.TEXT_MAX_LENGTH + 1),
+                "a" * (TranslationConsts.TEXT_MAX_LENGTH + 1),
                 "Слово не должно превышать 100 символов",
                 "Перевод не должен превышать 100 символов",
             ),

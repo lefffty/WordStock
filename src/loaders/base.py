@@ -1,6 +1,7 @@
 from abc import ABCMeta, abstractmethod
 
 from pathlib import Path
+from typing import Any
 
 
 class BaseLoader(metaclass=ABCMeta):

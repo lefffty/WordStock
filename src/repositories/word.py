@@ -8,7 +8,7 @@ from src.models.word import Word as WordModel
 from src.schemas.word import WordCreate
 
 from src.core.exceptions import WordTextUniqueConstraintError
-from src.core.errors import WORD_TEXT_UNIQUE_ERROR_MSG
+from src.core.errors import WordErrors
 
 
 class WordRepository:
@@ -33,7 +33,7 @@ class WordRepository:
 
         if existing:
             raise WordTextUniqueConstraintError(
-                WORD_TEXT_UNIQUE_ERROR_MSG.format(data.text)
+                WordErrors.TEXT_UNIQUE_ERROR_MSG.format(data.text)
             )
 
         word = WordModel(**data.model_dump())
